@@ -1,166 +1,1351 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="scroll-smooth">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PROYENTEL S.A.S</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROYENTEL S.A.S. — Venta de Tecnología y Mano de Obra de Proyectos</title>
+  <meta name="description" content="PROYENTEL S.A.S. (NIT 901946276) — Soluciones Integrales en Ingeniería, Tecnología y Telecomunicaciones con cobertura a nivel nacional: Venta de Tecnología y Mano de Obra y Proyectos." />
 
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tipografías Montserrat (de tu base) e Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
-<style>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
-body{
-margin:0;
-font-family:'Montserrat',sans-serif;
-background:#f5f5f5;
-}
+  <!-- Librería para generar códigos QR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-header{
-background:linear-gradient(135deg,#001d3d,#003566);
-color:white;
-padding:80px 10%;
-}
+  <script>
+    // Configura Tailwind de forma segura solo si el script CDN ya está disponible
+    if (typeof window.tailwind !== 'undefined') {
+      window.tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'Montserrat', 'system-ui', '-apple-system', 'sans-serif'],
+              display: ['Montserrat', 'Inter', 'sans-serif'],
+            },
+            colors: {
+              navy: {
+                950: '#05101c',
+                900: '#001d3d',
+                800: '#003566',
+                700: '#0b2239',
+              },
+              brand: {
+                500: '#ff7b00',
+                600: '#f26522',
+                700: '#cf4f12',
+                50: '#fff6f0',
+                100: '#ffe5d6',
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
 
-.hero h1{
-font-size:55px;
-margin-bottom:20px;
-}
+  <style>
+    body {
+      font-family: 'Inter', 'Montserrat', system-ui, -apple-system, sans-serif;
+      background-color: #f4f6f9;
+      color: #001d3d;
+    }
 
-.hero span{
-color:#ff7b00;
-}
+    .listing-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .listing-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 32px -14px rgba(0, 29, 61, 0.18);
+      border-color: rgba(255, 123, 0, 0.55);
+    }
 
-.btn{
-background:#ff7b00;
-color:white;
-padding:15px 30px;
-text-decoration:none;
-border-radius:8px;
-font-weight:bold;
-}
+    .qr-render canvas,
+    .qr-render img {
+      margin: 0 auto;
+      border-radius: 8px;
+    }
 
-.services{
-padding:80px 10%;
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
-gap:25px;
-}
-
-.card{
-background:white;
-padding:25px;
-border-radius:15px;
-box-shadow:0 5px 20px rgba(0,0,0,.1);
-transition:.3s;
-}
-
-.card:hover{
-transform:translateY(-10px);
-}
-
-.card h3{
-color:#ff7b00;
-}
-
-.contact{
-background:#001d3d;
-color:white;
-padding:60px 10%;
-text-align:center;
-}
-
-.whatsapp{
-position:fixed;
-bottom:20px;
-right:20px;
-background:#25D366;
-color:white;
-padding:15px 18px;
-border-radius:50%;
-font-size:25px;
-text-decoration:none;
-}
-
-</style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
 </head>
+<body class="antialiased selection:bg-brand-500 selection:text-white">
 
-<body>
+  <!-- ENCABEZADO SUPERIOR TIPO MARKETPLACE -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-navy-900 to-navy-800 text-white shadow-md border-b-4 border-brand-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Fila Principal: Logo + Buscador + Botón Carrito/Cotización -->
+      <div class="py-3.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 lg:gap-6">
+        <!-- Identidad de Marca -->
+        <a href="#top" onclick="resetAllFilters()" class="flex items-center gap-3 shrink-0 bg-white px-3.5 py-2 rounded-2xl shadow-sm group">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 66" class="h-10 sm:h-11 w-auto" aria-label="PROYENTEL S.A.S. Ingeniería y proyectos">
+            <defs>
+              <linearGradient id="proyentelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff7b00" />
+                <stop offset="100%" stop-color="#e85312" />
+              </linearGradient>
+            </defs>
+            <path d="M20 7 L40 7 C44.2 7 47 10.2 45.9 14.3 L34.3 55 C33.2 59.1 29.5 61.5 25.3 61.5 L7 61.5 C2.8 61.5 0.4 58.3 1.5 54.2 L13.1 13.5 C14.2 9.4 15.8 7 20 7 Z" fill="url(#proyentelGrad)" />
+            <path d="M51 18 L68 18 C72.2 18 74.7 21.2 73.6 25.3 L66.7 49.5 C65.6 53.6 61.9 56 57.7 56 L42.8 56 C38.6 56 36.3 52.8 37.4 48.7 L44.3 24.5 C45.4 20.4 47 18 51 18 Z" fill="url(#proyentelGrad)" />
+            <text x="86" y="36" font-family="Montserrat, Inter, Arial, sans-serif" font-weight="800" font-size="22" letter-spacing="0.3" fill="#f26522">PROYENTEL S.A.S</text>
+            <text x="87" y="54" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="13.5" fill="#475569">Ingeniería y proyectos</text>
+          </svg>
+        </a>
 
-<header>
-<div class="hero">
-<h1>PROYENTEL <span>S.A.S.</span></h1>
+        <!-- Barra de Búsqueda en Vivo -->
+        <div class="w-full lg:flex-1 order-3 lg:order-2">
+          <div class="relative flex items-center bg-white rounded-2xl overflow-hidden shadow-inner border border-white/10 focus-within:ring-2 focus-within:ring-brand-500">
+            <span class="pl-4 text-slate-400 pointer-events-none" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+              </svg>
+            </span>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Buscar cámaras IP/WiFi, cercas, racks, luminarias, aires, redes ISP, accesos, soldadura..."
+              aria-label="Buscar productos o servicios"
+              class="w-full px-3.5 py-3 text-sm text-navy-900 placeholder-slate-400 bg-transparent focus:outline-none"
+            />
+            <button
+              id="clearSearchBtn"
+              type="button"
+              onclick="clearSearch()"
+              class="hidden px-3 py-2 text-xs font-bold text-slate-500 hover:text-navy-900 cursor-pointer"
+              title="Limpiar búsqueda"
+            >
+              Limpiar
+            </button>
+            <button
+              type="button"
+              onclick="focusResultsSection()"
+              class="px-5 py-3 bg-brand-500 hover:bg-brand-700 text-white text-sm font-bold transition-colors cursor-pointer shrink-0"
+            >
+              Buscar
+            </button>
+          </div>
+        </div>
 
-<p>
-Soluciones Integrales en Ingeniería,
-Tecnología y Telecomunicaciones.
-</p>
+        <!-- Cobertura + Botón Carrito / Cotización -->
+        <div class="flex items-center gap-2.5 sm:gap-3 order-2 lg:order-3 shrink-0">
+          <div class="hidden xl:flex flex-col text-right pr-1">
+            <span class="text-[11px] uppercase tracking-wider font-extrabold text-brand-500">Cobertura</span>
+            <span class="text-xs font-semibold text-slate-100">A Nivel Nacional</span>
+          </div>
 
-<a href="https://wa.me/573502515494" class="btn">
-Solicitar Cotización
-</a>
+          <button
+            type="button"
+            onclick="openDrawer()"
+            class="relative flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-brand-500 hover:bg-brand-700 text-white font-bold text-sm shadow-lg shadow-navy-950/30 transition-all cursor-pointer"
+          >
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span class="hidden sm:inline">Pedido / Cotización</span>
+            <span class="sm:hidden">Pedido</span>
+            <span id="headerCartBadge" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-navy-900 text-white text-xs font-extrabold">
+              0
+            </span>
+          </button>
+        </div>
+      </div>
 
-</div>
-</header>
+      <!-- Barra Inferior del Header: Selector Principal de Dos Pestañas -->
+      <div class="pt-1 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-white/15">
+        <div class="grid grid-cols-2 sm:flex items-center gap-2" role="tablist" aria-label="Tipo de catálogo">
+          <button
+            id="tab-technology"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            onclick="switchMainTab('technology')"
+            class="main-tab-btn flex items-center justify-center sm:justify-start gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-500 text-white shadow-sm transition-all cursor-pointer"
+          >
+            <span>Venta de Tecnología</span>
+            <span class="px-2 py-0.5 rounded-full bg-black/20 text-[11px] font-bold">8</span>
+          </button>
 
-<section class="services">
+          <button
+            id="tab-labor"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            onclick="switchMainTab('labor')"
+            class="main-tab-btn flex items-center justify-center sm:justify-start gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/15 text-slate-100 transition-all cursor-pointer"
+          >
+            <span>Mano de Obra y Proyectos</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">8</span>
+          </button>
+        </div>
 
-<div class="card">
-<h3>Venta de Tecnología</h3>
-<p>Computadores, impresoras, servidores y equipos de red.</p>
-</div>
+        <div class="flex items-center justify-between sm:justify-end gap-4 text-xs text-slate-200">
+          <span class="inline-flex items-center gap-1.5 font-semibold text-brand-100">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Cobertura a Nivel Nacional
+          </span>
+          <a href="#qr-contacto" class="hover:text-white underline underline-offset-4 font-semibold">
+            QR y WhatsApp directo
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
 
-<div class="card">
-<h3>Servicio Técnico</h3>
-<p>Mantenimiento preventivo y correctivo especializado.</p>
-</div>
+  <main id="top">
+    <!-- FRANJA INTRODUCTORIA COMPACTA -->
+    <section class="bg-white border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-100 text-brand-700 text-xs font-extrabold uppercase tracking-wider">
+              PROYENTEL S.A.S. • NIT 901946276 • Cobertura a Nivel Nacional
+            </div>
+            <h1 id="heroTabTitle" class="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-navy-900 tracking-tight">
+              Venta de Tecnología y Equipamiento para Empresas y Proyectos
+            </h1>
+            <p id="heroTabSubtitle" class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Cámaras IP, análogas y WiFi, cercas eléctricas, alarmas, switches, routers, racks, luminarias LED urbanas y de bodega, aires acondicionados, accesorios y gadgets con cobertura a nivel nacional.
+            </p>
+          </div>
 
-<div class="card">
-<h3>Cableado Estructurado</h3>
-<p>Instalación y certificación de redes empresariales.</p>
-</div>
+          <!-- Acceso rápido a cambiar de pestaña -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onclick="switchMainTab('technology')"
+              id="quickSwitchTech"
+              class="px-4 py-3 rounded-2xl border-2 border-brand-500 bg-brand-50 text-brand-700 font-bold text-xs sm:text-sm cursor-pointer transition-all"
+            >
+              1. Venta de Tecnología
+            </button>
+            <button
+              type="button"
+              onclick="switchMainTab('labor')"
+              id="quickSwitchLabor"
+              class="px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:border-navy-900 text-navy-900 font-bold text-xs sm:text-sm cursor-pointer transition-all"
+            >
+              2. Mano de Obra y Proyectos
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-<div class="card">
-<h3>Aire Acondicionado</h3>
-<p>Instalación, mantenimiento y optimización energética.</p>
-</div>
+    <!-- ÁREA PRINCIPAL DEL MARKETPLACE (FILTROS + CATÁLOGO) -->
+    <section id="catalogo-section" class="py-8 sm:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Barra de Filtros Dinámicos -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-xs space-y-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0" id="dynamicCategoryBar">
+              <!-- Botones de filtro inyectados según la pestaña activa -->
+            </div>
 
-<div class="card">
-<h3>Fibra Óptica</h3>
-<p>Tendido, fusión y certificación de enlaces.</p>
-</div>
+            <div class="flex items-center justify-between md:justify-end gap-3 shrink-0 text-xs sm:text-sm">
+              <span id="resultsCounter" class="font-bold text-navy-900">Mostrando 8 resultados</span>
+              <button
+                type="button"
+                onclick="resetAllFilters()"
+                class="text-brand-700 hover:underline font-semibold cursor-pointer"
+              >
+                Restablecer filtros
+              </button>
+            </div>
+          </div>
 
-<div class="card">
-<h3>Cámaras de Seguridad</h3>
-<p>Sistemas CCTV IP y monitoreo remoto.</p>
-</div>
+          <!-- Filtro secundario: Tipo de Cliente / Enfoque -->
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-slate-500 uppercase tracking-wider mr-1">Enfoque / Cliente:</span>
+            <button type="button" data-client="all" class="client-filter-btn px-3 py-1.5 rounded-lg font-bold bg-navy-900 text-white cursor-pointer">
+              Todos
+            </button>
+            <button type="button" data-client="pymes" class="client-filter-btn px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 text-navy-900 cursor-pointer">
+              Pymes
+            </button>
+            <button type="button" data-client="conjuntos-cc" class="client-filter-btn px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 text-navy-900 cursor-pointer">
+              Conjuntos y Centros Comerciales
+            </button>
+            <button type="button" data-client="bodegas-industria" class="client-filter-btn px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 text-navy-900 cursor-pointer">
+              Bodegas e Industrias
+            </button>
+            <button type="button" data-client="isp" class="client-filter-btn px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 text-navy-900 cursor-pointer">
+              ISPs
+            </button>
+          </div>
+        </div>
 
-<div class="card">
-<h3>Puntos Eléctricos</h3>
-<p>Instalaciones eléctricas y circuitos dedicados.</p>
-</div>
+        <!-- Grid de Tarjetas de Productos o Servicios -->
+        <div id="listingsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <!-- Tarjetas renderizadas dinámicamente -->
+        </div>
 
-<div class="card">
-<h3>Diseño de Redes</h3>
-<p>Telecomunicaciones y redes eléctricas.</p>
-</div>
+        <!-- Estado vacío cuando no hay coincidencias -->
+        <div id="emptyStateBox" class="hidden bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4 mt-4">
+          <p class="text-lg font-extrabold text-navy-900">No encontramos ítems con ese filtro o búsqueda</p>
+          <p class="text-sm text-slate-600 max-w-md mx-auto">
+            Pruebe buscando otro término (como <em>cámaras, cercas, rack, luminaria, aire, ISP, accesos o soldadura</em>) o restablezca los filtros.
+          </p>
+          <button type="button" onclick="resetAllFilters()" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-700 text-white text-sm font-bold cursor-pointer">
+            Ver todos los ítems de esta pestaña
+          </button>
+        </div>
+      </div>
+    </section>
 
-</section>
+    <!-- CONTACTO CORPORATIVO, WHATSAPP Y CÓDIGOS QR -->
+    <section id="qr-contacto" class="py-10 bg-white border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-gradient-to-br from-navy-900 to-navy-800 text-white rounded-3xl p-6 sm:p-8 shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- Información de contacto y cobertura -->
+          <div class="lg:col-span-6 space-y-4">
+            <span class="inline-block px-3 py-1 rounded-full bg-brand-500/20 border border-brand-500/40 text-brand-100 text-xs font-extrabold uppercase tracking-wider">
+              Contáctanos • Cobertura a Nivel Nacional
+            </span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+              PROYENTEL S.A.S. — Ingeniería y Proyectos
+            </h2>
+            <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+              Solicite su cotización o pedido en <strong class="text-white">Venta de Tecnología</strong> y <strong class="text-white">Mano de Obra y Proyectos</strong> con atención a nivel nacional.
+            </p>
 
-<section class="contact">
+            <div class="bg-white/10 rounded-2xl p-4 space-y-1.5 text-xs sm:text-sm text-slate-100">
+              <p><strong class="text-brand-500">Teléfono / WhatsApp:</strong> 350 251 5494</p>
+              <p><strong class="text-brand-500">Correo:</strong> proyentelcomercial26@gmail.com</p>
+              <p><strong class="text-brand-500">Cobertura:</strong> Nivel Nacional (Sede en Cali – Valle del Cauca)</p>
+              <p><strong class="text-brand-500">NIT:</strong> 901946276</p>
+            </div>
 
-<h2>Contáctanos</h2>
+            <!-- Configuración rápida de WhatsApp y URL de venta -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label for="configWhatsappInput" class="block text-[11px] font-bold uppercase tracking-wider text-brand-100 mb-1">
+                  WhatsApp comercial
+                </label>
+                <input
+                  id="configWhatsappInput"
+                  type="text"
+                  value="573502515494"
+                  onchange="refreshQrAndLinks()"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/70 border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-brand-500"
+                />
+              </div>
+              <div>
+                <label for="configStoreUrlInput" class="block text-[11px] font-bold uppercase tracking-wider text-brand-100 mb-1">
+                  Enlace de Página / Tienda
+                </label>
+                <input
+                  id="configStoreUrlInput"
+                  type="url"
+                  value="https://proyentel025-web.github.io/proyentel-web/"
+                  onchange="refreshQrAndLinks()"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950/70 border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-brand-500"
+                />
+              </div>
+            </div>
+          </div>
 
-<p>📞 350 251 5494</p>
-<p>✉️ proyentelcomercial26@gmail.com</p>
-<p>📍 Cali - Valle del Cauca</p>
-<p>NIT: 901946276</p>
+          <!-- Dos tarjetas con QR reales -->
+          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white text-navy-900 rounded-2xl p-5 text-center flex flex-col items-center justify-between space-y-3 shadow-md">
+              <span class="px-3 py-1 rounded-full bg-brand-100 text-brand-700 text-xs font-extrabold uppercase tracking-wider">
+                Página de Venta
+              </span>
+              <div id="qrStoreContainer" class="qr-render p-2 bg-slate-50 rounded-xl border border-slate-200"></div>
+              <p id="qrStoreUrlLabel" class="text-[11px] text-slate-500 break-all leading-tight">
+                https://proyentel025-web.github.io/proyentel-web/
+              </p>
+              <a
+                id="qrStoreActionBtn"
+                href="https://proyentel025-web.github.io/proyentel-web/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold transition-colors"
+              >
+                Abrir Página de Venta
+              </a>
+            </div>
 
-</section>
+            <div class="bg-white text-navy-900 rounded-2xl p-5 text-center flex flex-col items-center justify-between space-y-3 shadow-md">
+              <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">
+                WhatsApp PROYENTEL
+              </span>
+              <div id="qrWhatsappContainer" class="qr-render p-2 bg-slate-50 rounded-xl border border-slate-200"></div>
+              <p id="qrWhatsappLabel" class="text-[11px] text-slate-500 leading-tight">
+                350 251 5494 • Cobertura Nacional
+              </p>
+              <a
+                id="qrWhatsappActionBtn"
+                href="https://wa.me/573502515494?text=Hola%20PROYENTEL%20S.A.S.%2C%20quiero%20informaci%C3%B3n%20sobre%20sus%20productos%20y%20proyectos."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full py-2.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-700 text-white text-xs font-bold transition-colors"
+              >
+                Escribir por WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-<a class="whatsapp"
-href="https://wa.me/573502515494">
-💬
-</a>
+  <!-- PIE DE PÁGINA -->
+  <footer class="bg-navy-900 text-slate-200 py-8 border-t border-white/10 text-xs sm:text-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <strong class="text-white font-extrabold">PROYENTEL S.A.S.</strong> — NIT 901946276 • <span class="text-brand-500 font-semibold">Cobertura a Nivel Nacional</span>
+      </div>
+      <div class="text-slate-300">
+        © <span id="footerYear"></span> PROYENTEL S.A.S. Todos los derechos reservados.
+      </div>
+    </div>
+  </footer>
 
+  <!-- BOTÓN FLOTANTE DE WHATSAPP -->
+  <a
+    id="floatingWhatsappBtn"
+    href="https://wa.me/573502515494"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Escribir por WhatsApp a PROYENTEL S.A.S."
+    class="fixed bottom-5 right-5 z-30 w-14 h-14 rounded-full bg-[#25D366] hover:brightness-105 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-105"
+  >
+    <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.759.459 3.479 1.332 4.996L2 22l5.182-1.359a9.927 9.927 0 004.849 1.236h.004c5.515 0 9.969-4.453 9.969-9.969 0-2.664-1.038-5.169-2.923-7.054A9.914 9.914 0 0012.031 2zm5.822 14.136c-.244.687-1.44 1.314-1.984 1.398-.544.084-1.055.152-3.397-.709-2.878-1.191-4.718-4.129-4.861-4.321-.143-.192-1.161-1.545-1.161-2.948 0-1.403.735-2.093.996-2.379.261-.286.57-.358.76-.358.19 0 .38.002.546.01.175.008.41-.066.642.49.244.587.828 2.02.9 2.167.072.147.12.318.024.51-.096.192-.144.318-.288.49-.144.172-.303.384-.432.516-.144.144-.294.3-.126.588.168.288.747 1.232 1.604 1.996 1.102.982 2.031 1.286 2.319 1.43.288.144.456.12.624-.072.168-.192.72-.84.912-1.128.192-.288.384-.24.648-.144.264.096 1.68.792 1.968.936.288.144.48.216.552.336.072.12.072.696-.172 1.383z"/>
+    </svg>
+  </a>
+
+  <!-- DRAWER LATERAL INTERACTIVO DE PEDIDO / COTIZACIÓN -->
+  <div id="cartBackdrop" onclick="closeDrawer()" class="fixed inset-0 z-50 hidden bg-navy-950/65 backdrop-blur-xs transition-opacity"></div>
+
+  <aside
+    id="cartDrawer"
+    aria-label="Carrito de pedido y cotización"
+    class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white text-navy-900 shadow-2xl translate-x-full transition-transform duration-250 flex flex-col justify-between border-l border-slate-200"
+  >
+    <!-- Encabezado del Drawer -->
+    <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between border-b border-white/10">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider font-extrabold text-brand-500">PROYENTEL S.A.S. • Cobertura Nacional</p>
+        <h2 class="text-lg font-extrabold">Pedido y Cotización</h2>
+      </div>
+      <button
+        type="button"
+        onclick="closeDrawer()"
+        aria-label="Cerrar panel de pedido y cotización"
+        class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Cuerpo del Drawer: Ítems + Datos del Cliente -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <div id="cartItemsList" class="space-y-3">
+        <!-- Ítems agregados renderizados aquí -->
+      </div>
+
+      <!-- Datos rápidos para armar el mensaje de WhatsApp -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+        <p class="text-xs font-extrabold uppercase tracking-wider text-navy-900">Datos para su solicitud</p>
+
+        <div>
+          <label for="buyerNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Nombre o Empresa</label>
+          <input
+            id="buyerNameInput"
+            type="text"
+            placeholder="Ej. Bodegas del Sur / Conjunto Residencial"
+            oninput="updateWhatsappOrderLink()"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-navy-900 focus:outline-none focus:border-brand-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="buyerCityInput" class="block text-xs font-semibold text-slate-700 mb-1">Ciudad / Departamento</label>
+            <input
+              id="buyerCityInput"
+              type="text"
+              placeholder="Ej. Cali, Bogotá, Medellín..."
+              oninput="updateWhatsappOrderLink()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-navy-900 focus:outline-none focus:border-brand-500"
+            />
+          </div>
+          <div>
+            <label for="buyerSegmentInput" class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Cliente</label>
+            <select
+              id="buyerSegmentInput"
+              onchange="updateWhatsappOrderLink()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-navy-900 focus:outline-none focus:border-brand-500"
+            >
+              <option value="Pyme / Comercio">Pyme / Comercio</option>
+              <option value="Conjunto / Centro Comercial">Conjunto / Centro Comercial</option>
+              <option value="Bodega / Industria">Bodega / Industria</option>
+              <option value="Proveedor de Internet (ISP)">Proveedor de Internet (ISP)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="buyerNotesInput" class="block text-xs font-semibold text-slate-700 mb-1">Notas adicionales (opcional)</label>
+          <input
+            id="buyerNotesInput"
+            type="text"
+            placeholder="Cantidades, medidas, requerimientos técnicos o visita..."
+            oninput="updateWhatsappOrderLink()"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-navy-900 focus:outline-none focus:border-brand-500"
+          />
+        </div>
+      </div>
+
+      <!-- Mensaje de estado -->
+      <div id="drawerNotice" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-bold"></div>
+    </div>
+
+    <!-- Pie del Drawer: Totales / Conteo + Acciones -->
+    <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-3">
+      <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-navy-900">
+        <span>Ítems seleccionados:</span>
+        <span id="drawerTotalUnits">0 ítems</span>
+      </div>
+      <div class="flex items-center justify-between text-xs text-slate-600">
+        <span>Subtotal estimado (productos con precio):</span>
+        <span id="drawerEstimatedSubtotal" class="font-extrabold text-navy-900">$0</span>
+      </div>
+
+      <a
+        id="sendOrderWhatsappBtn"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full py-3.5 px-4 rounded-2xl bg-brand-500 hover:bg-brand-700 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-brand-500/25 transition-all"
+      >
+        <span>Enviar Pedido / Cotización por WhatsApp</span>
+        <span aria-hidden="true">→</span>
+      </a>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onclick="copyOrderMessage()"
+          class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-navy-900 font-bold text-xs cursor-pointer transition-colors"
+        >
+          Copiar Mensaje
+        </button>
+        <button
+          type="button"
+          onclick="clearCartItems()"
+          class="py-2.5 px-3 rounded-xl bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-700 font-bold text-xs cursor-pointer transition-colors"
+        >
+          Vaciar Lista
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    // DATOS DEL MARKETPLACE (PESTAÑA 1: VENTA DE TECNOLOGÍA | PESTAÑA 2: MANO DE OBRA Y PROYECTOS)
+    // =========================================================================
+    const TECHNOLOGY_ITEMS = [
+      {
+        id: 'tech-camaras',
+        type: 'technology',
+        category: 'seguridad',
+        categoryLabel: 'Seguridad Electrónica',
+        title: 'Cámaras IP, Análogas y WiFi + Grabación',
+        spec: 'Domos, bullet, PTZ y WiFi para interior y exterior con visión nocturna y gestión remota.',
+        badge: 'Stock • Envío Nacional',
+        priceCop: 185000,
+        priceLabel: 'Desde $185.000 COP',
+        clients: ['pymes', 'conjuntos-cc', 'bodegas-industria'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'camera'
+      },
+      {
+        id: 'tech-cercas-alarmas',
+        type: 'technology',
+        category: 'seguridad',
+        categoryLabel: 'Seguridad Perimetral',
+        title: 'Cercas Eléctricas y Kits de Alarma',
+        spec: 'Energizadores perimetrales, aisladores, sensores PIR/magnéticos, sirenas y módulos de alerta.',
+        badge: 'Disponible • Nivel Nacional',
+        priceCop: 340000,
+        priceLabel: 'Desde $340.000 COP',
+        clients: ['pymes', 'conjuntos-cc', 'bodegas-industria'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'shield'
+      },
+      {
+        id: 'tech-redes-racks',
+        type: 'technology',
+        category: 'redes',
+        categoryLabel: 'Redes y Conectividad',
+        title: 'Switches, Routers, Racks y Cableado',
+        spec: 'Computadores, impresoras, servidores, equipos de red, gabinetes, patch panels, UTP y fibra óptica.',
+        badge: 'Stock • Envío Nacional',
+        priceCop: 420000,
+        priceLabel: 'Desde $420.000 COP',
+        clients: ['pymes', 'bodegas-industria', 'isp'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'network'
+      },
+      {
+        id: 'tech-luminarias-urbana',
+        type: 'technology',
+        category: 'iluminacion',
+        categoryLabel: 'Iluminación LED',
+        title: 'Luminarias LED Urbanas y Viales',
+        spec: 'Alumbrado exterior de alta eficiencia para vías internas, zonas comunes y áreas perimetrales.',
+        badge: 'Envío a Nivel Nacional',
+        priceCop: 210000,
+        priceLabel: 'Desde $210.000 COP',
+        clients: ['conjuntos-cc', 'bodegas-industria', 'pymes'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'light'
+      },
+      {
+        id: 'tech-luminarias-bodega',
+        type: 'technology',
+        category: 'iluminacion',
+        categoryLabel: 'Iluminación Industrial',
+        title: 'Campanas LED High Bay para Bodegas',
+        spec: 'Iluminación de gran altura con disipación térmica y alto flujo lumínico para centros logísticos.',
+        badge: 'Stock • Envío Nacional',
+        priceCop: 265000,
+        priceLabel: 'Desde $265.000 COP',
+        clients: ['bodegas-industria'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'warehouse'
+      },
+      {
+        id: 'tech-aires',
+        type: 'technology',
+        category: 'climatizacion',
+        categoryLabel: 'Climatización',
+        title: 'Aires Acondicionados Mini Split y Comerciales',
+        spec: 'Equipos Mini Split, piso-techo, cassette y unidades comerciales/industriales con respaldo.',
+        badge: 'Suministro Nacional',
+        priceCop: 1650000,
+        priceLabel: 'Desde $1.650.000 COP',
+        clients: ['pymes', 'conjuntos-cc', 'bodegas-industria'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'ac'
+      },
+      {
+        id: 'tech-accesos-hardware',
+        type: 'technology',
+        category: 'accesos',
+        categoryLabel: 'Control de Accesos',
+        title: 'Biométricos, Lectores RFID, Talanqueras y TAGs',
+        spec: 'Hardware de control peatonal y vehicular, electroimanes, cantoneras, motores y tarjetas/TAGs.',
+        badge: 'Disponible • Nivel Nacional',
+        priceCop: 390000,
+        priceLabel: 'Desde $390.000 COP',
+        clients: ['conjuntos-cc', 'bodegas-industria', 'pymes'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'gate'
+      },
+      {
+        id: 'tech-gadgets-insumos',
+        type: 'technology',
+        category: 'accesorios',
+        categoryLabel: 'Accesorios y Gadgets',
+        title: 'Accesorios TI, Gadgets, UPS e Insumos',
+        spec: 'Periféricos, adaptadores, respaldo UPS, conectores, herramientas y gadgets tecnológicos.',
+        badge: 'Entrega Rápida',
+        priceCop: null,
+        priceLabel: 'Consultar / Cotizar',
+        clients: ['pymes', 'bodegas-industria', 'isp'],
+        actionText: 'Agregar al pedido',
+        svgIcon: 'chip'
+      }
+    ];
+
+    const LABOR_ITEMS = [
+      {
+        id: 'lab-diseno-isp',
+        type: 'labor',
+        category: 'redes-isp',
+        categoryLabel: 'Redes ISP',
+        title: 'Diseño de Red para ISP según Requerimientos',
+        spec: 'Ingeniería y dimensionamiento de red adaptado a topología, cobertura y crecimiento del operador.',
+        badge: 'Cobertura Nacional',
+        clients: ['isp'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'network'
+      },
+      {
+        id: 'lab-cableado-estructurado',
+        type: 'labor',
+        category: 'redes-isp',
+        categoryLabel: 'Cableado y Fibra',
+        title: 'Cableado Estructurado, Fibra Óptica y Puntos Eléctricos',
+        spec: 'Tendido, fusión y certificación en cobre y fibra óptica, racks, redes eléctricas y circuitos dedicados.',
+        badge: 'Mano de Obra • Nacional',
+        clients: ['pymes', 'conjuntos-cc', 'bodegas-industria', 'isp'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'chip'
+      },
+      {
+        id: 'lab-accesos-parqueaderos',
+        type: 'labor',
+        category: 'accesos-seguridad',
+        categoryLabel: 'Accesos y Parqueaderos',
+        title: 'Control de Acceso (Puertas, Garajes y Parqueaderos)',
+        spec: 'Instalación en todo tipo de puertas y automatización de garajes/parqueaderos para conjuntos y centros comerciales.',
+        badge: 'Conjuntos y C.C.',
+        clients: ['conjuntos-cc', 'pymes', 'bodegas-industria'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'gate'
+      },
+      {
+        id: 'lab-seguridad-perimetral',
+        type: 'labor',
+        category: 'accesos-seguridad',
+        categoryLabel: 'Seguridad Electrónica',
+        title: 'Montaje de CCTV, Cercas Eléctricas y Alarmas',
+        spec: 'Instalación, configuración, analítica de video y puesta a punto de seguridad electrónica perimetral.',
+        badge: 'Cobertura Nacional',
+        clients: ['pymes', 'conjuntos-cc', 'bodegas-industria'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'shield'
+      },
+      {
+        id: 'lab-contra-incendios',
+        type: 'labor',
+        category: 'infraestructura',
+        categoryLabel: 'Contra Incendios',
+        title: 'Instalación y Mantenimiento Contra Incendios',
+        spec: 'Montaje de centrales, detectores, estaciones manuales, sirenas, luces de emergencia y señalización.',
+        badge: 'Normativa y Seguridad',
+        clients: ['conjuntos-cc', 'bodegas-industria', 'pymes'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'fire'
+      },
+      {
+        id: 'lab-iluminacion-obra',
+        type: 'labor',
+        category: 'infraestructura',
+        categoryLabel: 'Iluminación',
+        title: 'Iluminación Urbana e Industrial (Bodegas)',
+        spec: 'Instalación de luminarias urbanas, zonas comunes y campanas High Bay en bodegas con automatización.',
+        badge: 'Urbano y Bodegas',
+        clients: ['conjuntos-cc', 'bodegas-industria', 'pymes'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'light'
+      },
+      {
+        id: 'lab-aires-obra',
+        type: 'labor',
+        category: 'clima-soldadura',
+        categoryLabel: 'Aires y Servicio Técnico',
+        title: 'Aires Acondicionados y Servicio Técnico Especializado',
+        spec: 'Montaje, optimización energética y mantenimiento preventivo y correctivo de equipos y sistemas.',
+        badge: 'Cobertura Nacional',
+        clients: ['pymes', 'conjuntos-cc', 'bodegas-industria'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'ac'
+      },
+      {
+        id: 'lab-control-soldadura',
+        type: 'labor',
+        category: 'clima-soldadura',
+        categoryLabel: 'Control y Soldadura',
+        title: 'Control Hardware/Software y Soldadura en Sitio',
+        spec: 'Integración de hardware + software, soporte y soldadura para soportes, herrajes, cerramientos y anclajes.',
+        badge: 'Ingeniería y Obra',
+        clients: ['pymes', 'conjuntos-cc', 'bodegas-industria', 'isp'],
+        actionText: 'Agregar a cotización',
+        svgIcon: 'weld'
+      }
+    ];
+
+    const TECH_CATEGORIES = [
+      { id: 'all', label: 'Todo en Tecnología' },
+      { id: 'seguridad', label: 'Cámaras, Cercas y Alarmas' },
+      { id: 'redes', label: 'Redes, Switches y Racks' },
+      { id: 'iluminacion', label: 'Luminarias LED' },
+      { id: 'climatizacion', label: 'Aires Acondicionados' },
+      { id: 'accesos', label: 'Accesos y Talanqueras' },
+      { id: 'accesorios', label: 'Accesorios y Gadgets' }
+    ];
+
+    const LABOR_CATEGORIES = [
+      { id: 'all', label: 'Todos los Proyectos' },
+      { id: 'redes-isp', label: 'Redes ISP, Cableado y Eléctricos' },
+      { id: 'accesos-seguridad', label: 'Accesos, Parqueaderos y Seguridad' },
+      { id: 'infraestructura', label: 'Contra Incendios e Iluminación' },
+      { id: 'clima-soldadura', label: 'Aires, Soporte, Control y Soldadura' }
+    ];
+
+    // =========================================================================
+    // ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    let activeMainTab = 'technology';
+    let activeSubCategory = 'all';
+    let activeClientFilter = 'all';
+    let searchQuery = '';
+    let cartItems = [];
+
+    // =========================================================================
+    // ICONOS SVG LIMPIOS POR CATEGORÍA
+    // =========================================================================
+    function getCategorySvg(iconKey) {
+      const svgs = {
+        camera: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>`,
+        shield: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
+        network: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>`,
+        light: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>`,
+        warehouse: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10l9-6 9 6v10H3V10zm4 10v-6h10v6"/></svg>`,
+        ac: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16a2 2 0 012 2v5H2V8a2 2 0 012-2zm4 10h8m-4-3v5"/></svg>`,
+        gate: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>`,
+        chip: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>`,
+        fire: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>`,
+        weld: `<svg class="w-7 h-7 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>`
+      };
+      return svgs[iconKey] || svgs.chip;
+    }
+
+    function formatCop(amount) {
+      return new Intl.NumberFormat('es-CO', {
+        style: 'currency',
+        currency: 'COP',
+        maximumFractionDigits: 0
+      }).format(amount);
+    }
+
+    // =========================================================================
+    // PESTAÑAS Y FILTROS
+    // =========================================================================
+    function switchMainTab(tabName) {
+      activeMainTab = tabName;
+      activeSubCategory = 'all';
+
+      const techTabBtn = document.getElementById('tab-technology');
+      const laborTabBtn = document.getElementById('tab-labor');
+      const quickTech = document.getElementById('quickSwitchTech');
+      const quickLabor = document.getElementById('quickSwitchLabor');
+      const heroTitle = document.getElementById('heroTabTitle');
+      const heroSubtitle = document.getElementById('heroTabSubtitle');
+
+      if (tabName === 'technology') {
+        techTabBtn.setAttribute('aria-selected', 'true');
+        laborTabBtn.setAttribute('aria-selected', 'false');
+
+        techTabBtn.className = 'main-tab-btn flex items-center justify-center sm:justify-start gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-500 text-white shadow-sm transition-all cursor-pointer';
+        laborTabBtn.className = 'main-tab-btn flex items-center justify-center sm:justify-start gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/15 text-slate-100 transition-all cursor-pointer';
+
+        quickTech.className = 'px-4 py-3 rounded-2xl border-2 border-brand-500 bg-brand-50 text-brand-700 font-bold text-xs sm:text-sm cursor-pointer transition-all';
+        quickLabor.className = 'px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:border-navy-900 text-navy-900 font-bold text-xs sm:text-sm cursor-pointer transition-all';
+
+        heroTitle.textContent = 'Venta de Tecnología y Equipamiento para Empresas y Proyectos';
+        heroSubtitle.textContent = 'Cámaras IP, análogas y WiFi, cercas eléctricas, alarmas, switches, routers, racks, luminarias LED urbanas y de bodega, aires acondicionados, accesorios y gadgets con cobertura a nivel nacional.';
+      } else {
+        techTabBtn.setAttribute('aria-selected', 'false');
+        laborTabBtn.setAttribute('aria-selected', 'true');
+
+        laborTabBtn.className = 'main-tab-btn flex items-center justify-center sm:justify-start gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-500 text-white shadow-sm transition-all cursor-pointer';
+        techTabBtn.className = 'main-tab-btn flex items-center justify-center sm:justify-start gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/15 text-slate-100 transition-all cursor-pointer';
+
+        quickLabor.className = 'px-4 py-3 rounded-2xl border-2 border-brand-500 bg-brand-50 text-brand-700 font-bold text-xs sm:text-sm cursor-pointer transition-all';
+        quickTech.className = 'px-4 py-3 rounded-2xl border border-slate-300 bg-white hover:border-navy-900 text-navy-900 font-bold text-xs sm:text-sm cursor-pointer transition-all';
+
+        heroTitle.textContent = 'Mano de Obra, Ingeniería y Ejecución de Proyectos en Campo';
+        heroSubtitle.textContent = 'Diseño de red para ISP según requerimientos, cableado estructurado, fibra óptica, puntos eléctricos, control de accesos y parqueaderos, contra incendios, luminarias, aires acondicionados y soldadura.';
+      }
+
+      renderSubCategoryBar();
+      renderListings();
+    }
+
+    function renderSubCategoryBar() {
+      const bar = document.getElementById('dynamicCategoryBar');
+      if (!bar) return;
+
+      const categories = activeMainTab === 'technology' ? TECH_CATEGORIES : LABOR_CATEGORIES;
+
+      bar.innerHTML = categories.map(cat => {
+        const isActive = activeSubCategory === cat.id;
+        return `
+          <button
+            type="button"
+            onclick="selectSubCategory('${cat.id}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              isActive
+                ? 'bg-brand-500 text-white shadow-xs'
+                : 'bg-slate-100 hover:bg-slate-200 text-navy-900'
+            }"
+          >
+            ${cat.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectSubCategory(catId) {
+      activeSubCategory = catId;
+      renderSubCategoryBar();
+      renderListings();
+    }
+
+    function initClientFilters() {
+      const buttons = document.querySelectorAll('.client-filter-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeClientFilter = btn.dataset.client;
+          buttons.forEach(b => {
+            b.className = 'client-filter-btn px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 text-navy-900 cursor-pointer';
+          });
+          btn.className = 'client-filter-btn px-3 py-1.5 rounded-lg font-bold bg-navy-900 text-white cursor-pointer';
+          renderListings();
+        });
+      });
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      searchQuery = '';
+      renderListings();
+    }
+
+    function resetAllFilters() {
+      activeSubCategory = 'all';
+      activeClientFilter = 'all';
+      searchQuery = '';
+
+      const input = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+
+      document.querySelectorAll('.client-filter-btn').forEach(b => {
+        b.className = b.dataset.client === 'all'
+          ? 'client-filter-btn px-3 py-1.5 rounded-lg font-bold bg-navy-900 text-white cursor-pointer'
+          : 'client-filter-btn px-3 py-1.5 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 text-navy-900 cursor-pointer';
+      });
+
+      renderSubCategoryBar();
+      renderListings();
+    }
+
+    function focusResultsSection() {
+      const el = document.getElementById('catalogo-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE TARJETAS TIPO MARKETPLACE
+    // =========================================================================
+    function renderListings() {
+      const grid = document.getElementById('listingsGrid');
+      const emptyBox = document.getElementById('emptyStateBox');
+      const counter = document.getElementById('resultsCounter');
+      if (!grid) return;
+
+      const sourceList = activeMainTab === 'technology' ? TECHNOLOGY_ITEMS : LABOR_ITEMS;
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = sourceList.filter(item => {
+        const matchSub = activeSubCategory === 'all' || item.category === activeSubCategory;
+        const matchClient = activeClientFilter === 'all' || (item.clients && item.clients.includes(activeClientFilter));
+        const matchSearch = !q ||
+          item.title.toLowerCase().includes(q) ||
+          item.spec.toLowerCase().includes(q) ||
+          item.categoryLabel.toLowerCase().includes(q);
+        return matchSub && matchClient && matchSearch;
+      });
+
+      if (counter) {
+        counter.textContent = `Mostrando ${filtered.length} ${filtered.length === 1 ? 'resultado' : 'resultados'}`;
+      }
+
+      if (!filtered.length) {
+        grid.innerHTML = '';
+        if (emptyBox) emptyBox.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyBox) emptyBox.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(item => {
+        const clientBadges = (item.clients || []).map(c => {
+          const labels = {
+            'pymes': 'Pymes',
+            'conjuntos-cc': 'Conjuntos / C.C.',
+            'bodegas-industria': 'Bodegas / Industria',
+            'isp': 'ISP'
+          };
+          return `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">${labels[c] || c}</span>`;
+        }).join('');
+
+        return `
+          <article class="listing-card bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="bg-slate-50 border-b border-slate-100 px-4 py-4 flex items-center justify-between gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs">
+                  ${getCategorySvg(item.svgIcon)}
+                </div>
+                <div class="text-right">
+                  <span class="inline-block px-2.5 py-1 rounded-full bg-brand-100 text-brand-700 text-[11px] font-extrabold">
+                    ${item.categoryLabel}
+                  </span>
+                  <p class="text-[11px] font-semibold text-emerald-700 mt-1">${item.badge}</p>
+                </div>
+              </div>
+
+              <div class="p-4 space-y-2.5">
+                <h3 class="font-extrabold text-navy-900 text-base leading-snug">
+                  ${item.title}
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  ${item.spec}
+                </p>
+
+                ${item.priceLabel ? `
+                  <div class="pt-1">
+                    <span class="text-base font-black text-navy-900">${item.priceLabel}</span>
+                    ${item.priceCop ? `<span class="block text-[11px] text-slate-400">Referencia unitaria • Cobertura nacional</span>` : ''}
+                  </div>
+                ` : `
+                  <div class="pt-1">
+                    <span class="text-xs font-extrabold text-brand-700 uppercase tracking-wider">Alcance a medida / Levantamiento</span>
+                  </div>
+                `}
+
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  ${clientBadges}
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onclick="addItemToCart('${item.id}')"
+                class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              >
+                ${item.actionText}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // CARRITO / COTIZACIÓN INTERACTIVA Y MENSAJE DE WHATSAPP
+    // =========================================================================
+    function findItemById(id) {
+      return [...TECHNOLOGY_ITEMS, ...LABOR_ITEMS].find(i => i.id === id) || null;
+    }
+
+    function addItemToCart(id) {
+      const item = findItemById(id);
+      if (!item) return;
+
+      const existing = cartItems.find(entry => entry.id === item.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cartItems.push({
+          id: item.id,
+          title: item.title,
+          type: item.type,
+          categoryLabel: item.categoryLabel,
+          priceCop: item.priceCop || null,
+          priceLabel: item.priceLabel || 'A cotizar',
+          qty: 1
+        });
+      }
+
+      renderCartDrawer();
+      openDrawer();
+      showDrawerNotice(`Agregado: "${item.title}"`, true);
+    }
+
+    function changeCartQty(id, delta) {
+      const idx = cartItems.findIndex(e => e.id === id);
+      if (idx === -1) return;
+      cartItems[idx].qty += delta;
+      if (cartItems[idx].qty <= 0) {
+        cartItems.splice(idx, 1);
+      }
+      renderCartDrawer();
+    }
+
+    function removeCartItem(id) {
+      cartItems = cartItems.filter(e => e.id !== id);
+      renderCartDrawer();
+    }
+
+    function clearCartItems() {
+      cartItems = [];
+      renderCartDrawer();
+      showDrawerNotice('La lista de pedido/cotización se vació.', false);
+    }
+
+    function renderCartDrawer() {
+      const listEl = document.getElementById('cartItemsList');
+      const badgeEl = document.getElementById('headerCartBadge');
+      const unitsEl = document.getElementById('drawerTotalUnits');
+      const subtotalEl = document.getElementById('drawerEstimatedSubtotal');
+
+      const totalUnits = cartItems.reduce((acc, item) => acc + item.qty, 0);
+      const estimatedSubtotal = cartItems.reduce((acc, item) => acc + (item.priceCop ? item.priceCop * item.qty : 0), 0);
+
+      if (badgeEl) badgeEl.textContent = String(totalUnits);
+      if (unitsEl) unitsEl.textContent = `${totalUnits} ${totalUnits === 1 ? 'ítem' : 'ítems'}`;
+      if (subtotalEl) subtotalEl.textContent = formatCop(estimatedSubtotal);
+
+      if (!listEl) return;
+
+      if (!cartItems.length) {
+        listEl.innerHTML = `
+          <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-navy-900">Aún no ha agregado productos o servicios</p>
+            <p class="text-xs text-slate-500">
+              Use <em>"Agregar al pedido"</em> en Venta de Tecnología o <em>"Agregar a cotización"</em> en Mano de Obra y Proyectos.
+            </p>
+          </div>
+        `;
+        updateWhatsappOrderLink();
+        return;
+      }
+
+      listEl.innerHTML = cartItems.map(entry => {
+        const tagText = entry.type === 'technology' ? 'Tecnología' : 'Mano de Obra / Proyecto';
+        const tagClass = entry.type === 'technology'
+          ? 'bg-brand-100 text-brand-700'
+          : 'bg-navy-900/10 text-navy-900';
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 shadow-2xs">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${tagClass}">
+                  ${tagText}
+                </span>
+                <h4 class="font-bold text-sm text-navy-900 mt-1 leading-snug">${entry.title}</h4>
+                <p class="text-xs text-slate-500">${entry.priceLabel}</p>
+              </div>
+              <button
+                type="button"
+                onclick="removeCartItem('${entry.id}')"
+                class="text-xs font-bold text-slate-400 hover:text-rose-600 px-1.5 py-0.5 cursor-pointer"
+                title="Quitar ítem"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-xs font-semibold text-slate-500">Cantidad / Alcance:</span>
+              <div class="inline-flex items-center border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
+                <button
+                  type="button"
+                  onclick="changeCartQty('${entry.id}', -1)"
+                  class="px-3 py-1 text-xs font-extrabold text-navy-900 hover:bg-slate-200 cursor-pointer"
+                >
+                  −
+                </button>
+                <span class="px-3 py-1 text-xs font-extrabold text-navy-900 bg-white">${entry.qty}</span>
+                <button
+                  type="button"
+                  onclick="changeCartQty('${entry.id}', 1)"
+                  class="px-3 py-1 text-xs font-extrabold text-navy-900 hover:bg-slate-200 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateWhatsappOrderLink();
+    }
+
+    function buildWhatsappOrderText() {
+      const buyerName = (document.getElementById('buyerNameInput')?.value || '').trim() || 'Cliente / Empresa';
+      const buyerCity = (document.getElementById('buyerCityInput')?.value || '').trim() || 'Colombia (Cobertura Nacional)';
+      const buyerSegment = document.getElementById('buyerSegmentInput')?.value || 'Empresa';
+      const buyerNotes = (document.getElementById('buyerNotesInput')?.value || '').trim();
+
+      const lines = [
+        'Hola PROYENTEL S.A.S. (NIT 901946276), quiero solicitar información / cotización:',
+        `• Cliente/Empresa: ${buyerName}`,
+        `• Perfil: ${buyerSegment}`,
+        `• Ciudad/Ubicación: ${buyerCity}`,
+        '• Cobertura: A Nivel Nacional',
+        ''
+      ];
+
+      if (cartItems.length) {
+        lines.push('Ítems seleccionados:');
+        cartItems.forEach((item, index) => {
+          const lineKind = item.type === 'technology' ? '[Tecnología]' : '[Mano de Obra / Proyecto]';
+          lines.push(`${index + 1}. ${lineKind} ${item.title} — Cant: ${item.qty} (${item.priceLabel})`);
+        });
+      } else {
+        lines.push('Ítems seleccionados: Consulta general de catálogo / proyecto.');
+      }
+
+      if (buyerNotes) {
+        lines.push('');
+        lines.push(`Observaciones: ${buyerNotes}`);
+      }
+
+      return lines.join('\n');
+    }
+
+    function updateWhatsappOrderLink() {
+      const rawPhone = (document.getElementById('configWhatsappInput')?.value || '573502515494').replace(/\D/g, '') || '573502515494';
+      const text = buildWhatsappOrderText();
+      const sendBtn = document.getElementById('sendOrderWhatsappBtn');
+      const floatingBtn = document.getElementById('floatingWhatsappBtn');
+      if (sendBtn) {
+        sendBtn.href = `https://wa.me/${rawPhone}?text=${encodeURIComponent(text)}`;
+      }
+      if (floatingBtn) {
+        floatingBtn.href = `https://wa.me/${rawPhone}`;
+      }
+    }
+
+    function copyOrderMessage() {
+      const text = buildWhatsappOrderText();
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      tempInput.setAttribute('readonly', '');
+      tempInput.style.position = 'absolute';
+      tempInput.style.left = '-9999px';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+
+      try {
+        document.execCommand('copy');
+        showDrawerNotice('Mensaje copiado al portapapeles.', true);
+      } catch (e) {
+        showDrawerNotice('No se pudo copiar automáticamente en este navegador.', false);
+      }
+
+      document.body.removeChild(tempInput);
+    }
+
+    function showDrawerNotice(msg, ok = true) {
+      const notice = document.getElementById('drawerNotice');
+      if (!notice) return;
+      notice.textContent = msg;
+      notice.className = `px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+        ok
+          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+          : 'bg-amber-50 text-amber-800 border border-amber-200'
+      }`;
+      notice.classList.remove('hidden');
+    }
+
+    function openDrawer() {
+      const backdrop = document.getElementById('cartBackdrop');
+      const drawer = document.getElementById('cartDrawer');
+      if (backdrop) backdrop.classList.remove('hidden');
+      if (drawer) drawer.classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      const backdrop = document.getElementById('cartBackdrop');
+      const drawer = document.getElementById('cartDrawer');
+      if (backdrop) backdrop.classList.add('hidden');
+      if (drawer) drawer.classList.add('translate-x-full');
+    }
+
+    // =========================================================================
+    // CÓDIGOS QR (PÁGINA DE VENTA + WHATSAPP DIRECTO)
+    // =========================================================================
+    function refreshQrAndLinks() {
+      const storeUrlRaw = (document.getElementById('configStoreUrlInput')?.value || '').trim();
+      const storeUrl = /^https?:\/\//i.test(storeUrlRaw)
+        ? storeUrlRaw
+        : 'https://proyentel025-web.github.io/proyentel-web/';
+
+      const cleanPhone = (document.getElementById('configWhatsappInput')?.value || '573502515494').replace(/\D/g, '') || '573502515494';
+      const defaultWaMsg = 'Hola PROYENTEL S.A.S., deseo información sobre Venta de Tecnología o Mano de Obra y Proyectos.';
+      const waDirectUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(defaultWaMsg)}`;
+
+      const qrStoreBox = document.getElementById('qrStoreContainer');
+      const qrWaBox = document.getElementById('qrWhatsappContainer');
+
+      if (qrStoreBox && typeof QRCode !== 'undefined') {
+        qrStoreBox.innerHTML = '';
+        new QRCode(qrStoreBox, {
+          text: storeUrl,
+          width: 116,
+          height: 116,
+          colorDark: '#001d3d',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      if (qrWaBox && typeof QRCode !== 'undefined') {
+        qrWaBox.innerHTML = '';
+        new QRCode(qrWaBox, {
+          text: waDirectUrl,
+          width: 116,
+          height: 116,
+          colorDark: '#001d3d',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      const storeLabel = document.getElementById('qrStoreUrlLabel');
+      const storeBtn = document.getElementById('qrStoreActionBtn');
+      const waBtn = document.getElementById('qrWhatsappActionBtn');
+
+      if (storeLabel) storeLabel.textContent = storeUrl;
+      if (storeBtn) storeBtn.href = storeUrl;
+      if (waBtn) waBtn.href = waDirectUrl;
+
+      updateWhatsappOrderLink();
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      const yearEl = document.getElementById('footerYear');
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          searchQuery = e.target.value || '';
+          if (clearSearchBtn) {
+            clearSearchBtn.classList.toggle('hidden', searchQuery.trim().length === 0);
+          }
+          renderListings();
+        });
+      }
+
+      initClientFilters();
+      switchMainTab('technology');
+      renderCartDrawer();
+      refreshQrAndLinks();
+    });
+  </script>
 </body>
 </html>
