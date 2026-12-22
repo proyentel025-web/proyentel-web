@@ -27,6 +27,7 @@ const pyToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogot
 const pyCode=v=>'PY-'+String(v).padStart(6,'0');
 const pyVal=(f,k)=>String(new FormData(f).get(k)??'').trim();
 const pyNum=(f,k)=>Number(pyVal(f,k));
+const pyCopWhole=(f,k)=>{let raw=pyVal(f,k);if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw))throw Error('Escribe el valor en pesos enteros, por ejemplo 85000 o 85.000.');let n=Number(raw.replaceAll('.',''));if(!Number.isSafeInteger(n)||n>999999999999)throw Error('Valor COP inválido.');return n};
 const pyBool=(f,k)=>new FormData(f).has(k);
 const pyOpt=arr=>arr.map(x=>Array.isArray(x)?'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>':'<option>'+esc(x)+'</option>').join('');
 const pySelect=(n,l,o,blank='Selecciona…')=>'<label>'+l+'<select name="'+n+'" '+(blank===null?'':'required')+'>'+ (blank===null?'':'<option value="">'+esc(blank)+'</option>')+pyOpt(o)+'</select></label>';
@@ -101,17 +102,63 @@ async function pyOpen(v){
  }else if(v==='field21'){
   const [tasks,tech,orders]=await Promise.all([pyRows('py_tasks','*','scheduled_at'),pyCan('field')?check(await db.from('py_staff').select('id,display_name').eq('role','contratista').eq('active',true)):[],pyCan('field')?pyConfirmed():[]]);
   let html=pyHead('Órdenes técnicas y contratistas','Agenda, evidencias, informe, firma, revisión y autorización. El desembolso se realiza en el banco y se registra aquí después de verificarlo.');
-  if(pyCan('field'))html+=pyForm('pyTask','Asignar trabajo',pySelect('tech','Técnico',tech.map(t=>[t.id,t.display_name]))+pySelect('order','Pedido relacionado',[['','Servicio independiente'],...pyOptsOrders(orders)],null)+pyInput('service','Servicio')+pyInput('customer','Cliente')+pyInput('phone','Teléfono','tel','required maxlength="30"')+pyInput('department','Departamento')+pyInput('city','Municipio')+pyInput('address','Dirección','text','required maxlength="300"')+pyInput('schedule','Fecha y hora (Colombia)','datetime-local')+pyInput('amount','Valor autorizado al técnico COP','number','required min="0" step=".01"')+pyArea('description','Instrucciones','required maxlength="1500"'),'Asignar orden');
+  if(pyCan('field'))html+=pyForm('pyTask','Asignar trabajo',pySelect('tech','Técnico',tech.map(t=>[t.id,t.display_name]))+pySelect('order','Pedido relacionado',[['','Servicio independiente'],...pyOptsOrders(orders)],null)+pyInput('service','Servicio')+pyInput('customer','Cliente')+pyInput('phone','Teléfono','tel','required maxlength="30"')+pyInput('department','Departamento')+pyInput('city','Municipio')+pyInput('address','Dirección','text','required maxlength="300"')+pyInput('schedule','Fecha y hora (Colombia)','datetime-local')+pyInput('amount','Honorarios del técnico (COP)','text','required inputmode="numeric" maxlength="18" placeholder="Ej. 85.000"')+pyArea('description','Instrucciones','required maxlength="1500"'),'Asignar orden');
   html+='<h3>Agenda y trabajos</h3>'+pyTable(['Servicio','Técnico','Agenda','Estado','Valor'],tasks.map(t=>[t.service,tech.find(x=>x.id===t.technician_id)?.display_name||t.technician_id,pyDate(t.scheduled_at),t.status,money(t.approved_amount)]))+'<div class="py-box"><h3>Detalle y revisión</h3><label>Orden<select id="pyTaskSelect"><option value="">Selecciona…</option>'+pyOpt(tasks.map(t=>[t.id,t.service+' · '+t.status+' · '+pyDate(t.scheduled_at)]))+'</select></label><div id="pyTaskDetail"></div></div>';
   if(!pyShow(v,token,html))return;
-  pyBind('pyTask',async f=>{await pyRpc('py_create_task',{p_tech:pyVal(f,'tech'),p_order:pyVal(f,'order')||null,p_service:pyVal(f,'service'),p_customer:pyVal(f,'customer'),p_phone:pyVal(f,'phone'),p_department:pyVal(f,'department'),p_city:pyVal(f,'city'),p_address:pyVal(f,'address'),p_schedule:new Date(pyVal(f,'schedule')+'-05:00').toISOString(),p_description:pyVal(f,'description'),p_amount:pyNum(f,'amount')});await pyOpen(v)});
+  pyBind('pyTask',async f=>{await pyRpc('py_create_task',{p_tech:pyVal(f,'tech'),p_order:pyVal(f,'order')||null,p_service:pyVal(f,'service'),p_customer:pyVal(f,'customer'),p_phone:pyVal(f,'phone'),p_department:pyVal(f,'department'),p_city:pyVal(f,'city'),p_address:pyVal(f,'address'),p_schedule:new Date(pyVal(f,'schedule')+'-05:00').toISOString(),p_description:pyVal(f,'description'),p_amount:pyCopWhole(f,'amount')});await pyOpen(v)});
   if($('pyTask'))$('pyTask').elements.order.onchange=()=>{let f=$('pyTask'),o=orders.find(o=>o.id===f.elements.order.value);if(o){for(let [k,x] of Object.entries({customer:o.customer_name,phone:o.customer_phone,department:o.department,city:o.city}))f.elements[k].value=x}};
-  $('pyTaskSelect').onchange=async()=>{let t=tasks.find(t=>t.id===$('pyTaskSelect').value),d=$('pyTaskDetail');if(!t){d.replaceChildren();return}d.innerHTML='<p><b>'+esc(t.service)+'</b><br>'+esc(t.customer_name)+' · '+esc(t.city)+'<br>'+esc(t.address)+'</p><p>'+esc(t.description)+'</p><p>Informe: '+esc(t.report||'Pendiente')+'<br>Cliente conforme: '+(t.client_consent?'Sí':'Pendiente')+' · Calificación: '+esc(t.rating||'—')+'<br>Revisión: '+esc(t.review_note||'—')+'</p><div id="pyMedia"></div>';
-   if(pyCan('field')&&['En revisión','Asignada'].includes(t.status))d.insertAdjacentHTML('beforeend',pyForm('pyReview','Revisar orden',pySelect('status','Decisión',t.status==='Asignada'?['Cancelada']:['Aprobada','Corrección'])+pyArea('note','Motivo','required maxlength="1000"'),'Registrar decisión'));
-   if(pyCan('payout')&&t.status==='Aprobada')d.insertAdjacentHTML('beforeend',pyForm('pyPayout','Registrar transferencia al técnico',pyInput('ref','Referencia bancaria')+pyCheck('verified','Confirmo transferencia realizada por '+money(t.approved_amount)),'Registrar desembolso'));
-   pyBind('pyReview',async f=>{await pyRpc('py_review_task',{p_task:t.id,p_status:pyVal(f,'status'),p_note:pyVal(f,'note')});await pyOpen(v)});
-   pyBind('pyPayout',async f=>{if(!pyBool(f,'verified'))throw Error('Verifica la transferencia.');await pyRpc('py_task_payout',{p_task:t.id,p_reference:pyVal(f,'ref')});await pyOpen(v)});
-   if(pyCan('field'))try{let ev=check(await db.from('py_evidence').select('*').eq('task_id',t.id).order('created_at'));if($('pyTaskSelect')?.value!==t.id||!$('pyMedia'))return;for(let e of ev){let p=document.createElement('p'),b=document.createElement('button');p.textContent=e.kind+' · '+pyDate(e.created_at)+' · '+e.latitude.toFixed(5)+', '+e.longitude.toFixed(5)+' ± '+Math.round(e.accuracy)+' m ';b.textContent='Ver evidencia';b.onclick=async()=>{try{let x=check(await db.storage.from('proyentel-evidencias').createSignedUrl(e.object_path,120)),a=document.createElement('a');a.href=x.signedUrl;a.target='_blank';a.rel='noopener';a.textContent='Abrir foto (2 min)';p.append(a)}catch(err){alert(err.message)}};p.append(b);$('pyMedia').append(p)}}catch(e){d.append(document.createTextNode('No se pudo consultar evidencia: '+e.message))}
+  $('pyTaskSelect').onchange=async()=>{
+   let t=tasks.find(t=>t.id===$('pyTaskSelect').value),d=$('pyTaskDetail');
+   if(!t){d.replaceChildren();return}
+   let fieldAllowed=pyCan('field'),rating=Number(t.rating||0),statusMessage={
+    'Asignada':'Esperando la llegada del contratista.',
+    'En curso':'El técnico debe completar las evidencias, la firma y enviar el informe antes de que se habilite el aval.',
+    'Corrección':'El técnico debe corregir y reenviar el informe.',
+    'En revisión':'Listo para revisión técnica. Revisa todas las evidencias y el monto antes de autorizar el pago.',
+    'Aprobada':'✓ Aval registrado. Desembolso pendiente de la transferencia bancaria.',
+    'Pago registrado':'✓ Transferencia registrada con referencia bancaria.',
+    'Cancelada':'Orden cancelada.'
+   }[t.status]||t.status;
+   d.innerHTML='<p><b>'+esc(t.service)+'</b><br>'+esc(t.customer_name)+' · '+esc(t.city)+'<br>'+esc(t.address)+'</p><div class="py-info"><b>'+esc(t.status)+'</b> · '+esc(statusMessage)+'</div><p><b>Honorarios autorizados:</b> '+esc(money(t.approved_amount))+'</p><p><b>Instrucciones:</b> '+esc(t.description)+'</p><p><b>Informe:</b> '+esc(t.report||'Pendiente')+'<br><b>Recibe:</b> '+esc(t.client_name||'—')+'<br><b>Cliente conforme:</b> '+(t.client_consent?'Sí':'Pendiente')+'<br><b>Calificación:</b> '+(rating>=1&&rating<=5?'<span style="color:#b67600;font-size:21px">'+('★'.repeat(rating)+'☆'.repeat(5-rating))+'</span> '+rating+'/5':'Sin calificar')+'<br><b>Revisión:</b> '+esc(t.review_note||'—')+'</p>';
+   if(t.payment_reference)d.insertAdjacentHTML('beforeend','<p><b>Referencia de transferencia:</b> '+esc(t.payment_reference)+'</p>');
+   if(fieldAllowed){
+    let arrival=t.arrival_at?'<b>✓ Llegada registrada:</b> '+esc(pyDate(t.arrival_at))+'<br>Ubicación: '+esc(Number(t.arrival_lat).toFixed(5))+', '+esc(Number(t.arrival_lon).toFixed(5))+' ± '+esc(Math.round(t.arrival_accuracy))+' m':'<b>Llegada:</b> Sin registro (pendiente o anterior a V21.1)';
+    d.insertAdjacentHTML('beforeend','<div class="py-box"><h3>Llegada y novedades</h3><p>'+arrival+'</p><p><b>Novedades:</b> '+(t.has_novelty===true?'Sí, revisar fotos y observaciones':t.has_novelty===false?'Sin novedades':'Sin declaración')+'</p></div><h3>Evidencias del trabajo</h3><div id="pyMedia"><p>Cargando evidencias…</p></div>');
+    let complete=false;
+    try{
+     let ev=check(await db.from('py_evidence').select('*').eq('task_id',t.id).order('created_at'));
+     if($('pyTaskSelect')?.value!==t.id||!$('pyMedia')||!d.isConnected)return;
+     let root=$('pyMedia'),groups=[['antes','Antes del servicio'],['proceso','Durante el servicio'],['despues','Después del servicio'],['firma','Firma del cliente'],['novedad','Novedades o daños']];root.replaceChildren();
+     complete=groups.slice(0,4).every(([k])=>ev.some(e=>e.kind===k))&&!!t.client_consent&&!!t.report&&!!t.client_name&&(t.has_novelty==null||!!t.arrival_at&&t.has_novelty===ev.some(e=>e.kind==='novedad'));
+     for(let [k,label] of groups){
+      const section=document.createElement('section');section.className='py-evidence-group';let head=document.createElement('h4');let items=ev.filter(e=>e.kind===k);head.textContent=label+' · '+(items.length?items.length+' evidencia(s)':k==='novedad'?'Sin fotos':'Pendiente');section.append(head);
+      for(let e of items){
+       let card=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button'),preview=document.createElement('div');
+       card.className='py-evidence-card';p.textContent=pyDate(e.created_at)+' · '+Number(e.latitude).toFixed(5)+', '+Number(e.longitude).toFixed(5)+' ± '+Math.round(e.accuracy)+' m';
+       card.append(p);let note=document.createElement('p');note.textContent='Observación: '+(e.note||'Sin observación');card.append(note);
+       if(k!=='firma'){let stamp=document.createElement('small');stamp.textContent=e.timestamp_declared?'Timestamp Camera declarado; verifica el sello en la foto.':'Evidencia anterior sin declaración Timestamp.';card.append(stamp)}
+       b.textContent='Ver evidencia';b.onclick=async()=>{b.disabled=true;try{let x=check(await db.storage.from('proyentel-evidencias').createSignedUrl(e.object_path,120)),img=document.createElement('img'),a=document.createElement('a');img.src=x.signedUrl;img.alt='Evidencia: '+label;img.loading='lazy';img.onerror=()=>{preview.textContent='La imagen no cargó o el enlace venció. Pulsa Ver evidencia nuevamente.'};a.href=x.signedUrl;a.target='_blank';a.rel='noopener';a.textContent='Abrir imagen completa (2 min)';preview.replaceChildren(img,a)}catch(err){preview.textContent='No se pudo abrir: '+err.message}finally{b.disabled=false}};
+       card.append(b,preview);section.append(card);
+      }
+      root.append(section);
+     }
+    }catch(e){if($('pyTaskSelect')?.value!==t.id)return;$('pyMedia').textContent='No se pudo consultar evidencia: '+e.message}
+    if($('pyTaskSelect')?.value!==t.id)return;
+    if(t.status==='En revisión'){
+     if(t.arrival_at==null||t.has_novelty==null)d.insertAdjacentHTML('beforeend','<p class="py-info">Orden enviada antes de V21.1: comprueba las evidencias originales. No se inventará una llegada anterior.</p>');
+     const opts=complete?[['Aprobada','Aprobar trabajo y autorizar pago'],['Corrección','Solicitar corrección']]:[['Corrección','Solicitar corrección']];
+     d.insertAdjacentHTML('beforeend',pyForm('pyReview','Aval del servicio',pySelect('status','Decisión',opts)+pyArea('note','Motivo / observación de revisión (mín. 3 caracteres)','required minlength="3" maxlength="1000"'),'Registrar decisión',complete?'<div id="pyReviewConfirm" hidden>'+pyCheck('verified','Confirmo que revisé el informe, fotos, firma, novedades y valor autorizado. Entiendo que el aval no realiza la transferencia.')+'</div>':'<p>Faltan requisitos o no se pudieron consultar las evidencias. No se puede autorizar el pago.</p>'));
+     const f=$('pyReview');f.elements.status.onchange=()=>{let yes=f.elements.status.value==='Aprobada';if($('pyReviewConfirm'))$('pyReviewConfirm').hidden=!yes;f.querySelector('button[type=submit]').textContent=yes?'Aprobar y autorizar pago':'Solicitar corrección'};
+    }else if(t.status==='Asignada')d.insertAdjacentHTML('beforeend',pyForm('pyReview','Cancelar orden',pySelect('status','Decisión',['Cancelada'])+pyArea('note','Motivo (mín. 3 caracteres)','required minlength="3" maxlength="1000"'),'Cancelar orden'));
+   }
+   if(pyCan('payout')&&t.status==='Aprobada')d.insertAdjacentHTML('beforeend',pyForm('pyPayout','Desembolso autorizado (pendiente de transferencia)',pyInput('ref','Referencia bancaria')+pyCheck('verified','Confirmo transferencia realizada por '+money(t.approved_amount)),'Registrar pago realizado','<p>Realiza primero la transferencia en el banco. El registro no mueve dinero.</p>'));
+   pyBind('pyReview',async f=>{
+    let decision=pyVal(f,'status'),verified=pyBool(f,'verified');if(pyVal(f,'note').length<3)throw Error('Escribe un motivo de revisión de al menos 3 caracteres.');if(decision==='Aprobada'&&!verified)throw Error('Confirma la revisión completa antes de autorizar.');
+    if(decision==='Aprobada'&&!confirm('¿Dar aval y autorizar el pago de '+money(t.approved_amount)+'? La transferencia todavía debe realizarse.'))return;
+    await pyRpc('py_review_task_v211',{p_task:t.id,p_status:decision,p_note:pyVal(f,'note'),p_verified:verified});await pyOpen(v);if($('pyTaskSelect')){$('pyTaskSelect').value=t.id;await $('pyTaskSelect').onchange()}
+   });
+   pyBind('pyPayout',async f=>{if(!pyBool(f,'verified'))throw Error('Verifica la transferencia.');await pyRpc('py_task_payout',{p_task:t.id,p_reference:pyVal(f,'ref')});await pyOpen(v);if($('pyTaskSelect')){$('pyTaskSelect').value=t.id;await $('pyTaskSelect').onchange()}});
+
   };
  }
  }catch(e){if(token===pyEpoch&&pyActive===v)$(v).textContent='No se pudo cargar el módulo: '+e.message}
