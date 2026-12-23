@@ -6,7 +6,7 @@ const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog'
 const pyRoleNames={gerente:'Gerencia',tecnico_comercial:'Técnico Comercial',catalogo:'Catálogo y compras',comercial:'Comercial',operaciones:'Operaciones',contabilidad:'Contabilidad',contratista:'Contratista'};
 const pyCan=s=>!!(pyScopes[pyRole]?.includes('*')||pyScopes[pyRole]?.includes(s));
 const pyViewAllowed=v=>[pyViews[v]].flat().some(pyCan);
-function pyClear(){pyEpoch++;pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
+function pyClear(){pyEpoch++;pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
 $('pyLogout').onclick=()=>$('logout').click();
 async function pyGuard(){
  const session=check(await db.auth.getSession()).session;$('app').hidden=true;$('login').hidden=!!session;
@@ -101,13 +101,7 @@ async function pyOpen(v){
   pyExport(v,h,r);$('pyExpenseCsv').onclick=()=>download11('gastos-proyentel.csv',[eh,...er]);
   $('pyFinSearch').onsubmit=e=>{e.preventDefault();pyFinSearch=pyVal(e.target,'q');pyFinPage=0;pyFinanceCatalog(token)};await pyFinanceCatalog(token);
  }else if(v==='logistics21'){
-  const [orders,ship]=await Promise.all([pyConfirmed(),pyRows('py_shipments','*','updated_at')]);
-  if(!pyShow(v,token,pyHead('Logística y envíos','Registra el transportador y su guía real. El enlace de rastreo es privado por token y no muestra datos personales.')+
-   pyForm('pyShip','Registrar / actualizar envío',pyOrderChoice(orders)+pyInput('carrier','Transportadora')+pyInput('tracking','Guía real','text','maxlength="120"')+pySelect('state','Estado',['Preparando','Despachado','Entregado','Incidencia'])+pyInput('eta','Entrega estimada','date','')+pyArea('note','Nota interna','maxlength="500"'),'Guardar envío')+
-   '<h3>Envíos</h3>'+pyTable(['Pedido','Transportador','Guía','Estado','Entrega prevista'],ship.map(p=>[pyOrderLabel(orders,p.order_id),p.carrier,p.tracking_code,p.status,p.eta]))+
-   '<div class="py-box"><h3>Compartir seguimiento</h3><div class="py-actions" id="pyTrackLinks"></div></div>'))return;
-  pyBind('pyShip',async f=>{await pyRpc('py_save_shipment',{p_order:pyVal(f,'order'),p_carrier:pyVal(f,'carrier'),p_tracking:pyVal(f,'tracking'),p_status:pyVal(f,'state'),p_eta:pyVal(f,'eta')||null,p_note:pyVal(f,'note')});await pyOpen(v)});
-  for(const s of ship){let a=document.createElement('a');a.href=new URL('tracking.html?token='+encodeURIComponent(s.token),location.href);a.textContent=pyOrderLabel(orders,s.order_id);a.target='_blank';a.rel='noopener';$('pyTrackLinks').append(a)}
+  await pyLogistics(v,token);
  }else if(v==='rewards21'){
   const [orders,coupons,rd,eligible]=await Promise.all([pyOrders(['Cotizado']),pyRows('py_coupons','*','starts_on'),pyRows('py_redemptions'),pyRpc('py_reward_report',{})]);
   if(!pyShow(v,token,pyHead('Promociones y PROYENTEL Rewards','Activa cupones cuando confirmes sus condiciones. Las compras elegibles no equivalen a un sorteo autorizado ni a un premio garantizado.')+
@@ -245,3 +239,136 @@ async function pyFinanceCatalog(token){
  $('pyFinCsv').onclick=()=>download11('costos-contabilidad.csv',[heads,...values]);$('pyFinPrev').onclick=()=>{pyFinPage--;pyFinanceCatalog(token)};$('pyFinNext').onclick=()=>{pyFinPage++;pyFinanceCatalog(token)};
  }catch(e){if(token===pyEpoch&&ticket===pyFinRequest)root.textContent='No se pudo consultar: '+e.message}
 }
+
+let pyLogHistory=false,pyLogMonth='',pyLogSearch='',pyLogPage=0,pyLogFeedback='';
+const pyLogNowMonth=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
+const pyLogUrl=o=>new URL('tracking.html?token='+encodeURIComponent(o.token),location.href).href;
+const pyLogState=o=>o.order_status==='Cancelado'?'Cancelado':o.order_status==='Entregado'?'Entregado':o.shipment_status==='Incidencia'?'Incidencia':o.order_status==='Despachado'?'Despachado':o.shipment_status||'Pendiente';
+function pyLogActions(o,i){
+ let a=o.order_status==='Cancelado'?'':'<button type="button" data-ship-edit="'+i+'">'+(o.shipment_id?'Ver / actualizar':'Registrar envío')+'</button>';
+ if(o.delivery_type==='Nacional'&&o.token&&o.tracking_code&&o.order_status!=='Cancelado'){
+  a+='<button class="py-log-secondary" type="button" data-ship-share="'+i+'">Compartir guía</button>';
+ }
+ return a;
+}
+function pyLogRow(o,i){
+ let state=pyLogState(o),type=o.delivery_type||'Por definir';
+ return '<tr><td><b>'+esc(pyCode(o.order_number))+'</b><small>'+esc(o.customer_name)+'</small></td><td>'+esc([o.city,o.department].filter(Boolean).join(', '))+'</td><td>'+esc(type)+(type==='Nacional'?'<small>'+esc(o.carrier||'')+' · '+esc(o.tracking_code||'Sin guía')+'</small>':'')+'</td><td><span class="py-log-state '+(state==='Entregado'?'good':state==='Incidencia'?'warn':'')+'">'+esc(state)+'</span>'+(o.eta&&state!=='Entregado'?'<small>Prevista: '+esc(o.eta)+'</small>':'')+'</td><td>'+esc(pyDate(o.record_at))+'</td><td><div class="py-log-actions">'+pyLogActions(o,i)+'</div></td></tr>';
+}
+async function pyLogistics(v,token){
+ if(!pyLogMonth)pyLogMonth=pyLogNowMonth();
+ let data=await pyRpc('py_logistics_list_v215',{p_history:pyLogHistory,p_month:pyLogMonth+'-01',p_query:pyLogSearch,p_offset:pyLogPage*25});
+ let rows=data.rows||[],total=Number(data.total||0);
+ if(pyLogPage>0&&!rows.length){pyLogPage=Math.max(0,Math.ceil(total/25)-1);return pyOpen(v)}
+ let html='<div class="py-log-top"><div><h2>Logística y envíos</h2><p>Registra entregas propias o envíos con transportadora.</p></div><button data-py-refresh>Actualizar</button></div>'+
+ '<div class="py-log-tabs"><button id="pyLogPending" class="'+(!pyLogHistory?'primary':'')+'">Pendientes</button><button id="pyLogHistory" class="'+(pyLogHistory?'primary':'')+'">Historial</button></div>'+
+ '<form id="pyLogSearch" class="py-log-search">'+(pyLogHistory?'<label>Mes de cierre<input type="month" name="month" value="'+esc(pyLogMonth)+'" required></label>':'')+'<label>Buscar<input name="q" maxlength="150" value="'+esc(pyLogSearch)+'" placeholder="Pedido, cliente, ciudad o guía"></label><button type="submit">Buscar</button></form>'+
+ '<p class="py-log-count">'+total+' '+(pyLogHistory?'pedidos en el historial del mes':'pedidos pendientes · incluye meses anteriores')+'</p>'+
+ (pyLogFeedback?'<p class="py-log-feedback" role="status">'+esc(pyLogFeedback)+'</p>':'')+
+ '<div class="py-table py-log-table"><table><thead><tr><th>Pedido / cliente</th><th>Destino</th><th>Entrega</th><th>Estado</th><th>Actualización / cierre</th><th>Acción</th></tr></thead><tbody>'+rows.map(pyLogRow).join('')+(rows.length?'':'<tr><td colspan="6">No hay pedidos en esta vista.</td></tr>')+'</tbody></table></div>'+
+ '<div class="py-log-pages"><button id="pyLogPrev" '+(pyLogPage===0?'disabled':'')+'>Anterior</button><small>Página '+(pyLogPage+1)+' de '+Math.max(1,Math.ceil(total/25))+'</small><button id="pyLogNext" '+((pyLogPage+1)*25>=total?'disabled':'')+'>Siguiente</button></div>'+
+ '<dialog id="pyLogDialog" class="py-log-dialog"></dialog>';
+ if(!pyShow(v,token,html))return;
+ pyLogFeedback='';
+ const switchTo=history=>{pyLogHistory=history;pyLogPage=0;pyLogSearch='';pyOpen(v)};
+ $('pyLogPending').onclick=()=>switchTo(false);
+ $('pyLogHistory').onclick=()=>switchTo(true);
+ $('pyLogSearch').onsubmit=e=>{e.preventDefault();pyLogSearch=pyVal(e.target,'q');if(pyLogHistory)pyLogMonth=pyVal(e.target,'month');pyLogPage=0;pyOpen(v)};
+ $('pyLogPrev').onclick=()=>{pyLogPage--;pyOpen(v)};
+ $('pyLogNext').onclick=()=>{pyLogPage++;pyOpen(v)};
+ $(v).querySelectorAll('[data-ship-edit]').forEach(b=>b.onclick=()=>pyLogEdit(rows[Number(b.dataset.shipEdit)]));
+ $(v).querySelectorAll('[data-ship-share]').forEach(b=>b.onclick=()=>pyLogShare(rows[Number(b.dataset.shipShare)]));
+}
+function pyLogEdit(o){
+ let d=$('pyLogDialog'),state=pyLogState(o);
+ let statuses=o.order_status==='Entregado'||o.shipment_status==='Entregado'?['Entregado']:o.order_status==='Despachado'?['Despachado','Entregado','Incidencia']:['Preparando','Despachado','Entregado','Incidencia'];
+ let type=o.delivery_type||'',defaultState=state==='Pendiente'?'Preparando':state;
+ d.innerHTML='<div class="py-log-dialog-head"><div><h2>'+esc(pyCode(o.order_number))+'</h2><p>'+esc(o.customer_name)+' · '+esc(o.city)+'</p></div><button type="button" data-close-log>✕</button></div>'+
+ '<form id="pyShip"><fieldset class="py-log-mode"><legend>¿Cómo se entrega?</legend><label><input type="radio" name="type" value="Local" required '+(type==='Local'?'checked':'')+'><span><b>Local</b><small>Entrega propia en Cali · sin guía</small></span></label><label><input type="radio" name="type" value="Nacional" required '+(type==='Nacional'?'checked':'')+'><span><b>Nacional</b><small>Envío por transportadora</small></span></label></fieldset>'+
+ '<div id="pyLogNational" hidden class="py-log-fields">'+pyInput('carrier','Transportadora','text','maxlength="100" placeholder="Ej. Inter Rapidísimo"')+pyInput('tracking','Número de guía real','text','maxlength="120"')+'</div>'+
+ '<div class="py-log-fields">'+pySelect('state','Estado',statuses,null)+pyInput('eta','Entrega prevista (opcional)','date','')+'</div>'+
+ '<label>Nota interna (opcional)<textarea name="note" maxlength="500" placeholder="Ej. evidencia recibida por WhatsApp, novedad de entrega"></textarea></label>'+
+ '<p id="pyLogHint" class="py-log-count"></p><div class="py-log-actions"><button class="primary" type="submit">Guardar entrega / envío</button><button type="button" data-close-log>Cancelar</button></div><div class="py-info" role="status" hidden></div></form>';
+ const f=$('pyShip');
+ f.elements.carrier.value=o.carrier&&type==='Nacional'?o.carrier:'';
+ f.elements.tracking.value=o.tracking_code||'';
+ f.elements.state.value=statuses.includes(defaultState)?defaultState:statuses[0];
+ f.elements.eta.value=o.eta||'';f.elements.note.value=o.note||'';
+ const sync=()=>{
+  let mode=pyVal(f,'type'),national=mode==='Nacional';
+  $('pyLogNational').hidden=!national;
+  f.elements.carrier.disabled=f.elements.tracking.disabled=!national;
+  f.elements.carrier.required=national;
+  f.elements.tracking.required=national&&['Despachado','Entregado'].includes(f.elements.state.value);
+  $('pyLogHint').textContent=mode==='Local'?'Registro interno. La persona encargada recibe la evidencia del domicilio por WhatsApp.':national?'La guía se podrá compartir con el cliente al guardarla.':'Selecciona el tipo de entrega.';
+ };
+ f.onchange=sync;sync();
+ d.querySelectorAll('[data-close-log]').forEach(b=>b.onclick=()=>d.close());
+ pyBind('pyShip',async form=>{
+  let mode=pyVal(form,'type'),status=pyVal(form,'state');
+  if(!mode)throw Error('Selecciona Local o Nacional.');
+  if(o.delivery_type&&mode!==o.delivery_type&&!confirm('¿Cambiar el tipo de entrega? Se reemplazarán los datos de transporte y el enlace anterior dejará de funcionar.'))return;
+  if(status==='Entregado'&&state!=='Entregado'&&!confirm('¿Confirmas que el pedido ya fue entregado al cliente?'))return;
+  await pyRpc('py_save_shipment_v215',{p_order:o.id,p_type:mode,p_carrier:mode==='Nacional'?pyVal(form,'carrier'):'',p_tracking:mode==='Nacional'?pyVal(form,'tracking'):'',p_status:status,p_eta:pyVal(form,'eta')||null,p_note:pyVal(form,'note')});
+  d.close();pyLogFeedback=status==='Entregado'?'Entrega guardada. Puedes consultarla en Historial.':'Envío guardado.';await pyOpen('logistics21');
+ });
+ d.showModal();
+}
+function pyLogShare(o){
+ if(o.delivery_type!=='Nacional'||!o.token||!o.tracking_code)return;
+ let url=pyLogUrl(o),msg='Hola, PROYENTEL te comparte el seguimiento de tu pedido '+pyCode(o.order_number)+'. Transportadora: '+o.carrier+'. Guía: '+o.tracking_code+'. Consulta aquí: '+url;
+ let phone=String(o.customer_phone||'').replace(/\D/g,'');if(phone.length===10)phone='57'+phone;
+ let d=$('pyLogDialog');
+ d.innerHTML='<div class="py-log-dialog-head"><h2>Compartir guía · '+esc(pyCode(o.order_number))+'</h2><button data-close-log>✕</button></div><p><b>'+esc(o.carrier)+'</b> · '+esc(o.tracking_code)+'</p><p>Comparte este enlace privado con el cliente.</p><input id="pyLogLink" readonly value="'+esc(url)+'"><div class="py-log-actions"><button class="primary" id="pyLogCopy">Copiar enlace</button><a class="py-log-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Ver seguimiento</a>'+(/^[1-9]\d{10,14}$/.test(phone)?'<a class="py-log-link" href="https://wa.me/'+phone+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>':'')+'</div><p id="pyLogCopyStatus" role="status"></p>';
+ d.querySelector('[data-close-log]').onclick=()=>d.close();
+ $('pyLogCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('pyLogCopyStatus').textContent='Enlace copiado.'}catch(e){$('pyLogLink').select();$('pyLogCopyStatus').textContent='Selecciona y copia el enlace.'}};
+ d.showModal();
+}
+
+let pyPhotoUrl='',pyPhotoSeq=0;
+function pyPhotoReset(){
+ pyPhotoSeq++;
+ if(pyPhotoUrl){URL.revokeObjectURL(pyPhotoUrl);pyPhotoUrl=''}
+ $('pyPhotoImg').removeAttribute('src');$('pyPhotoImg').hidden=true;
+ $('pyPhotoPlaceholder').hidden=false;$('pyPhotoFile').value='';
+ $('pyPhotoConsent').checked=false;$('pyPhotoRemove').hidden=true;
+ $('pyPhotoStatus').textContent='';$('pyPhotoUpload').disabled=false;$('pyPhotoRemove').disabled=false;
+}
+function pyPhotoCurrent(id,seq){return pyCan('network')&&selected12===id&&$('detail12').open&&!$('app').hidden&&seq===pyPhotoSeq}
+async function pyPhotoLoad(id,message=''){
+ pyPhotoReset();let seq=pyPhotoSeq;
+ if(!pyPhotoCurrent(id,seq))return;
+ $('pyPhotoStatus').textContent='Consultando foto…';$('pyPhotoUpload').disabled=true;$('pyPhotoRemove').disabled=true;
+ try{
+  let bucket=db.storage.from('py-contractor-photos'),files=check(await bucket.list(id,{limit:10,search:'perfil'}));
+  if(!pyPhotoCurrent(id,seq))return;
+  if(!files.some(x=>x.name==='perfil')){$('pyPhotoStatus').textContent=message||'Sin foto registrada.';return}
+  let blob=check(await bucket.download(id+'/perfil'));
+  if(!pyPhotoCurrent(id,seq))return;
+  pyPhotoUrl=URL.createObjectURL(blob);$('pyPhotoImg').src=pyPhotoUrl;$('pyPhotoImg').hidden=false;$('pyPhotoPlaceholder').hidden=true;$('pyPhotoRemove').hidden=false;
+  $('pyPhotoStatus').textContent=message||'Foto privada registrada.';
+ }catch(e){if(pyPhotoCurrent(id,seq))$('pyPhotoStatus').textContent='No se pudo consultar la foto. '+(e.message||'Intenta nuevamente.')}finally{if(pyPhotoCurrent(id,seq)){$('pyPhotoUpload').disabled=false;$('pyPhotoRemove').disabled=false}}
+}
+$('pyPhotoUpload').onclick=async()=>{
+ let id=selected12,seq=pyPhotoSeq,f=$('pyPhotoFile').files[0];
+ if(!pyPhotoCurrent(id,seq))return;
+ if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>2097152||f.size===0){$('pyPhotoStatus').textContent='Selecciona una foto JPG, PNG o WebP de hasta 2 MB.';return}
+ if(!$('pyPhotoConsent').checked){$('pyPhotoStatus').textContent='Confirma que tienes autorización del técnico para guardar su foto.';return}
+ $('pyPhotoUpload').disabled=true;$('pyPhotoRemove').disabled=true;$('pyPhotoStatus').textContent='Guardando…';
+ try{
+  check(await db.storage.from('py-contractor-photos').upload(id+'/perfil',f,{upsert:true,contentType:f.type,cacheControl:'0'}));
+  if(pyPhotoCurrent(id,seq))await pyPhotoLoad(id,'Foto guardada.');
+ }catch(e){if(pyPhotoCurrent(id,seq))$('pyPhotoStatus').textContent='No guardada: '+e.message}
+ finally{if(pyPhotoCurrent(id,seq)){$('pyPhotoUpload').disabled=false;$('pyPhotoRemove').disabled=false}}
+};
+$('pyPhotoRemove').onclick=async()=>{
+ let id=selected12,seq=pyPhotoSeq;
+ if(!pyPhotoCurrent(id,seq)||!confirm('¿Retirar la foto de esta ficha? No se borrarán los datos ni el historial del técnico.'))return;
+ $('pyPhotoUpload').disabled=true;$('pyPhotoRemove').disabled=true;
+ try{
+  check(await db.storage.from('py-contractor-photos').remove([id+'/perfil']));
+  if(pyPhotoCurrent(id,seq))await pyPhotoLoad(id,'Foto retirada.');
+ }catch(e){if(pyPhotoCurrent(id,seq))$('pyPhotoStatus').textContent='No se pudo retirar: '+e.message}
+ finally{if(pyPhotoCurrent(id,seq)){$('pyPhotoUpload').disabled=false;$('pyPhotoRemove').disabled=false}}
+};
+$('detail12').addEventListener('close',()=>{selected12=null;pyPhotoReset()});
