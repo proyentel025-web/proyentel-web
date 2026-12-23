@@ -6,7 +6,7 @@ const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog'
 const pyRoleNames={gerente:'Gerencia',tecnico_comercial:'Técnico Comercial',catalogo:'Catálogo y compras',comercial:'Comercial',operaciones:'Operaciones',contabilidad:'Contabilidad',contratista:'Contratista'};
 const pyCan=s=>!!(pyScopes[pyRole]?.includes('*')||pyScopes[pyRole]?.includes(s));
 const pyViewAllowed=v=>[pyViews[v]].flat().some(pyCan);
-function pyClear(){pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
+function pyClear(){pyPayReset218();pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
 $('pyLogout').onclick=()=>$('logout').click();
 async function pyGuard(){
  const session=check(await db.auth.getSession()).session;$('app').hidden=true;$('login').hidden=!!session;
@@ -63,6 +63,73 @@ function pyReadPlan(){
 async function pyFieldEvidence(id){
  let result=[];for(let i=0;;i+=200){let r=check(await db.from('py_evidence').select('*').eq('task_id',id).order('created_at').order('id').range(i,i+199));result.push(...r);if(r.length<200)return result}
 }
+/* V21.7: la lista se calcula en Supabase sobre todos los pedidos, no solo los últimos 100 pagos. */
+let pyPayEnv218='sandbox',pyPayBucket218='pending',pyPaySearch218='',pyPayPage218=0,pyPayNotice218='';
+function pyPayReset218(){pyPayEnv218='sandbox';pyPayBucket218='pending';pyPaySearch218='';pyPayPage218=0;pyPayNotice218=''}
+const pyPayBadge218=state=>'<span class="py-pay-state '+(state==='Aprobado'?'good':['Revisión','Error','Rechazado'].includes(state)?'warn':'')+'">'+esc(state)+'</span>';
+function pyPayTable218(rows,history){
+ const heads=history?['Pedido','Medio','Valor','Estado','Referencia','Fecha']:['Pedido','Estado del pedido','Valor','Estado del pago','Acción'];
+ return '<div class="py-table"><table><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map((r,i)=>'<tr><td><b>'+esc(pyCode(r.order_number))+'</b></td>'+(history?
+ '<td>'+esc(r.provider)+'</td><td>'+esc(money(r.amount))+'</td><td>'+pyPayBadge218(r.status)+'</td><td>'+esc(r.reference||'—')+'</td><td>'+esc(pyDate(r.updated_at))+'</td>':
+ '<td>'+esc(r.order_status)+'</td><td>'+esc(money(r.amount))+'</td><td>'+pyPayBadge218(r.status)+'</td><td>'+(r.can_collect?'<button class="primary" type="button" data-pay-order218="'+i+'">'+(pyPayEnv218==='live'?'Registrar transferencia':r.status==='Enlace generado'?'Recuperar enlace':r.status==='Rechazado'||r.status==='Error'?'Nuevo intento':'Generar enlace')+'</button>':'<small>'+(r.status==='En proceso'?'Esperar confirmación':'Requiere conciliación')+'</small>')+'</td>')+'</tr>').join('')+
+ (rows.length?'':'<tr><td colspan="'+heads.length+'">'+(history?'No hay pagos registrados.':pyPayBucket218==='review'?'No hay pagos en revisión.':'No hay pedidos pendientes en esta lista.')+'</td></tr>')+'</tbody></table></div>';
+}
+async function pyPayments218(v,token){
+ const data=await pyRpc('py_list_payments_v218',{p_environment:pyPayEnv218,p_bucket:pyPayBucket218,p_search:pyPaySearch218,p_page:pyPayPage218});
+ if(token!==pyEpoch||pyActive!==v)return;
+ if(pyPayPage218>0 && pyPayPage218*25>=Number(data.total)){pyPayPage218=Math.max(0,Math.ceil(Number(data.total)/25)-1);return pyOpen(v)}
+ const sandbox=pyPayEnv218==='sandbox',history=pyPayBucket218==='history',rows=data.rows||[],total=Number(data.total)||0;
+ const tab=(value,label)=>'<button type="button" data-pay-tab218="'+value+'" aria-pressed="'+(pyPayBucket218===value)+'" class="'+(pyPayBucket218===value?'primary':'')+'">'+label+'</button>';
+ const env=(value,label)=>'<button type="button" data-pay-env218="'+value+'" aria-pressed="'+(pyPayEnv218===value)+'" class="'+(pyPayEnv218===value?'primary':'')+'">'+label+'</button>';
+ const card=(label,count,amount,kind)=>'<article class="py-pay-card '+kind+'"><small>'+label+'</small><strong>'+esc(count)+'</strong>'+(amount!==null?'<span>'+esc(money(amount))+'</span>':'')+'</article>';
+ if(!pyShow(v,token,pyHead('Pagos y conciliación','Los pagos y la entrega son estados independientes. Selecciona el ambiente para gestionar los cobros.')+
+ '<div class="py-pay-tabs" aria-label="Ambiente de cobro">'+env('sandbox','Pruebas Wompi')+env('live','Cobros reales')+'</div>'+
+ '<div class="py-pay-banner '+(sandbox?'test':'real')+'">'+(sandbox?'<b>Pruebas sin dinero real.</b> Solo pedidos marcados en Capacitación o con historial sandbox. No suman ventas reales.':'<b>Cobros reales.</b> Solo transferencias bancarias verificadas. Wompi real aún no está habilitado. Se excluyen pedidos de capacitación y con historial sandbox.')+'</div>'+
+ (pyPayNotice218?'<p class="py-pay-banner real" role="status">'+esc(pyPayNotice218)+'</p>':'')+
+ '<div class="py-pay-cards">'+card('Pendientes de cobro',data.pending_count,data.pending_amount,'pending')+card(sandbox?'Pruebas aprobadas (histórico)':'Pagos reales aprobados (histórico)',data.approved_count,data.approved_amount,'paid')+card('Requieren revisión',data.review_count,null,'review')+'</div>'+
+ '<div class="py-pay-tabs" aria-label="Estado del cobro">'+tab('pending','Pendientes · '+data.pending_count)+tab('review','En revisión · '+data.review_count)+tab('history','Historial de pagos')+'</div>'+
+ '<form id="pyPaySearch218" class="py-pay-search"><label>Buscar pedido o referencia<input name="q" maxlength="100" value="'+esc(pyPaySearch218)+'" placeholder="Ej. PY-000001"></label><button type="submit">Buscar</button>'+(pyPaySearch218?'<button type="button" id="pyPayClear218">Limpiar</button>':'')+'</form>'+
+ '<div class="py-pay-list-head"><h3>'+(history?'Historial de pagos':pyPayBucket218==='review'?'Pagos que requieren revisión':'Pedidos pendientes de cobro')+'</h3>'+(history?'<button type="button" data-py-export>Exportar esta página CSV</button>':'')+'</div>'+
+ pyPayTable218(rows,history)+'<div class="py-pay-pages"><button type="button" id="pyPayPrev218" '+(pyPayPage218===0?'disabled':'')+'>Anterior</button><small>'+esc(total?((pyPayPage218*25+1)+'–'+Math.min(total,(pyPayPage218+1)*25)+' de '+total):'0 registros')+'</small><button type="button" id="pyPayNext218" '+((pyPayPage218+1)*25>=total?'disabled':'')+'>Siguiente</button></div>'+
+ '<div id="pyPayAction218"></div>'+
+ (sandbox&&pyPayBucket218==='pending'?'<p><small>Para probar un pedido ficticio nuevo, márcalo en Inicio de Gerencia → Capacitación. No se borra al marcarlo.</small></p>':'')+
+ (pyPayBucket218==='review'?'<p><small>No generes otro cobro. Comprueba la transacción y concilia el estado antes de continuar.</small></p>':'')))return;
+ pyPayNotice218='';
+ for(const b of $(v).querySelectorAll('[data-pay-env218]'))b.onclick=()=>{pyPayEnv218=b.dataset.payEnv218;pyPayBucket218='pending';pyPaySearch218='';pyPayPage218=0;pyOpen(v)};
+ for(const b of $(v).querySelectorAll('[data-pay-tab218]'))b.onclick=()=>{pyPayBucket218=b.dataset.payTab218;pyPaySearch218='';pyPayPage218=0;pyOpen(v)};
+ $('pyPaySearch218').onsubmit=e=>{e.preventDefault();pyPaySearch218=pyVal(e.currentTarget,'q');pyPayPage218=0;pyOpen(v)};
+ if($('pyPayClear218'))$('pyPayClear218').onclick=()=>{pyPaySearch218='';pyPayPage218=0;pyOpen(v)};
+ $('pyPayPrev218').onclick=()=>{pyPayPage218--;pyOpen(v)};
+ $('pyPayNext218').onclick=()=>{pyPayPage218++;pyOpen(v)};
+ if(history)pyExport(v,['Pedido','Proveedor','Ambiente','Valor COP','Estado','Referencia','Fecha'],rows.map(r=>[pyCode(r.order_number),r.provider,r.environment,r.amount,r.status,r.reference,pyDate(r.updated_at)]));
+ for(const b of $(v).querySelectorAll('[data-pay-order218]'))b.onclick=()=>pyPayAction218(rows[Number(b.dataset.payOrder218)],sandbox,v,token);
+}
+function pyPayAction218(order,sandbox,v,token){
+ if(!order?.can_collect||token!==pyEpoch)return;
+ const root=$('pyPayAction218'),label=esc(pyCode(order.order_number))+' · '+esc(money(order.amount));
+ root.innerHTML=(sandbox?pyForm('pyCheckout','Enlace Wompi de prueba · '+label,'','Generar / recuperar enlace'):
+ pyForm('pyManual','Transferencia confirmada · '+label,pyInput('ref','Referencia bancaria')+pyArea('note','Soporte o descripción de la verificación'),'Registrar pago real',pyCheck('verified','Confirmo que el valor completo ingresó a la cuenta de PROYENTEL.')))+'<button type="button" id="pyPayClose218">Cerrar</button>';
+ $('pyPayClose218').onclick=()=>root.replaceChildren();
+ if(sandbox)pyBind('pyCheckout',async f=>{
+  const r=check(await db.functions.invoke('wompi-checkout',{body:{order_id:order.order_id}}));
+  if(r.environment!=='sandbox')throw Error('Ambiente inesperado. No uses este enlace.');
+  const url=new URL(r.url);if(url.origin!=='https://checkout.wompi.co')throw Error('Enlace inesperado.');
+  if(!f.isConnected)return;
+  const el=f.querySelector('[role=status]');el.hidden=false;el.replaceChildren(document.createTextNode('PRUEBA SIN DINERO REAL · '+r.reference+' '));
+  const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir enlace';
+  const input=document.createElement('input');input.readOnly=true;input.value=url.href;input.setAttribute('aria-label','Enlace de pago de prueba');input.onclick=()=>input.select();
+  const copy=document.createElement('button');copy.type='button';copy.textContent='Copiar enlace';copy.onclick=async()=>{try{await navigator.clipboard.writeText(url.href);copy.textContent='Enlace copiado'}catch{input.focus();input.select();copy.textContent='Seleccionado: presiona Ctrl+C'}};el.append(a,document.createElement('br'),input,copy);
+ });
+ else pyBind('pyManual',async f=>{
+  if(!pyBool(f,'verified')||!confirm('¿Registrar pago completo y real de '+pyCode(order.order_number)+' por '+money(order.amount)+'?'))throw Error('Debes confirmar la conciliación bancaria.');
+  await pyRpc('py_manual_payment',{p_order:order.order_id,p_reference:pyVal(f,'ref'),p_note:pyVal(f,'note')});
+  if(token!==pyEpoch)return;
+  pyPayNotice218='Transferencia registrada y conciliada: '+pyCode(order.order_number)+'.';pyPayBucket218='history';pyPayPage218=0;pyPaySearch218='';await pyOpen(v);
+ });
+ root.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+
 async function pyOpen(v){
  if(!pyViewAllowed(v)||$('app').hidden)return;pyActive=v;const token=++pyEpoch;$(v).textContent='Cargando…';
  try{
@@ -77,14 +144,7 @@ async function pyOpen(v){
    '<h3>Perfiles existentes</h3>'+pyTable(['Nombre','Perfil','Acceso','ID usuario'],staff.map(s=>[s.display_name,pyRoleNames[s.role]||s.role,s.active?'Activo':'Inactivo',s.id]))+'<h3>Últimos 100 movimientos</h3><button data-py-export>Exportar CSV</button>'+pyTable(heads,rows)))return;
   pyBind('pyStaffForm',async f=>{await pyRpc('py_set_staff',{p_email:pyVal(f,'email'),p_name:pyVal(f,'name'),p_role:pyVal(f,'role'),p_active:pyVal(f,'active')==='true',p_application:pyVal(f,'app')||null});await pyOpen(v)});pyExport(v,heads,rows);
  }else if(v==='payments21'){
-  const [orders,pay]=await Promise.all([pyConfirmed(),pyRows('py_payments')]);
-  let h=['Pedido','Proveedor','Ambiente','Valor','Estado','Referencia','Fecha'],r=pay.map(p=>[pyOrderLabel(orders,p.order_id),p.provider,p.environment,money(p.amount),p.status,p.bank_reference||p.reference,pyDate(p.updated_at)]);
-  if(!pyShow(v,token,pyHead('Pagos y conciliación','Genera un enlace de pago para un pedido confirmado. Solo el webhook verificado o una transferencia conciliada registra pago real. Ambiente sandbox no equivale a dinero recibido.')+
-   pyForm('pyCheckout','Enlace Wompi',pyOrderChoice(orders),'Generar enlace')+
-   pyForm('pyManual','Transferencia confirmada',pyOrderChoice(orders)+pyInput('ref','Referencia bancaria')+pyArea('note','Soporte o descripción de la verificación'),'Registrar pago',pyCheck('verified','Confirmo que el valor completo ingresó a la cuenta de PROYENTEL.'))+
-   '<h3>Últimos pagos</h3><button data-py-export>Exportar CSV</button>'+pyTable(h,r)))return;
-  pyBind('pyCheckout',async f=>{let r=check(await db.functions.invoke('wompi-checkout',{body:{order_id:pyVal(f,'order')}}));let el=f.querySelector('[role=status]');el.hidden=false;el.replaceChildren(document.createTextNode((r.environment==='sandbox'?'PRUEBA SIN DINERO REAL':'ENLACE DE PAGO REAL')+' · '+r.reference+' '));let a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir enlace';el.append(a,document.createElement('br'),document.createTextNode(r.url));});
-  pyBind('pyManual',async f=>{if(!pyBool(f,'verified')||!confirm('¿Registrar pago completo y real?'))throw Error('Debes confirmar la conciliación bancaria.');await pyRpc('py_manual_payment',{p_order:pyVal(f,'order'),p_reference:pyVal(f,'ref'),p_note:pyVal(f,'note')});await pyOpen(v)});pyExport(v,h,r);
+  await pyPayments218(v,token);
  }else if(v==='finance21'){
   const [orders,inv,ex,pay]=await Promise.all([pyConfirmed(),pyRows('py_invoice_queue'),pyRows('py_accounting_expenses'),pyRows('py_payments')]);
   let h=['Pedido','Estado fiscal','Valor','Proveedor','Número','CUFE','Fecha'],r=inv.map(i=>[pyOrderLabel(orders,i.order_id),i.status,money(i.amount),i.provider,i.invoice_number,i.cufe,pyDate(i.updated_at)]);
