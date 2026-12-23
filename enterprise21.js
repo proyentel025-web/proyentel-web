@@ -205,6 +205,48 @@ const pyCompactMoney=n=>'$ '+new Intl.NumberFormat('es-CO',{notation:'compact',m
 const pyMgmtKpi=(label,value,desc,view,theme)=>'<article class="mg-kpi '+theme+'"><div><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><span>'+esc(desc)+'</span></div><button type="button" class="mg-link" data-mgmt-view="'+esc(view)+'">Ver detalle <span aria-hidden="true">↗</span></button></article>';
 const pyMgmtRow=(label,value,desc='',priority=false)=>'<li><div><span>'+esc(label)+'</span>'+(desc?'<small>'+esc(desc)+'</small>':'')+'</div><b class="mg-count '+(Number(value)>0?(priority?'attention':'active'):'')+'">'+esc(value??0)+'</b></li>';
 const pyMgmtPanel=(title,view,rows,kind)=>'<article class="mg-area '+kind+'"><div class="mg-area-head"><h3>'+esc(title)+'</h3><button class="mg-link" type="button" data-mgmt-view="'+esc(view)+'">Ver módulo <span aria-hidden="true">↗</span></button></div><ul>'+rows+'</ul></article>';
+/* Capacitación: se opera por número exacto de pedido, nunca por nombre ni fecha. */
+function pyTrainingUI217(){
+ return '<details class="mg-settings" id="pyTraining217"><summary><b>Capacitación · Limpiar ejercicios ficticios</b></summary>'+
+ '<p>Marca por número solamente los pedidos que tú sabes que son ficticios. Seguirán visibles hasta eliminarlos. No se borra nada al marcar.</p>'+
+ '<form id="pyTrainingMark217" class="py-form"><div class="py-grid"><label>Número de pedido<input name="order" required maxlength="22" placeholder="PY-000002"></label>'+pyArea('note','Motivo de capacitación','required minlength="3" maxlength="300" placeholder="Ej. Simulación de ventas y logística"')+'</div><button type="submit">Marcar como prueba</button><div class="py-info" role="status" hidden></div></form>'+
+ '<p><small>Se protegen los pedidos con pagos en ambiente real, documentos fiscales, gastos u órdenes técnicas vinculadas. Los clientes y la auditoría se conservan.</small></p>'+
+ '<button type="button" id="pyTrainingListBtn217">Ver ejercicios marcados</button><div id="pyTrainingList217" aria-live="polite"></div></details>';
+}
+async function pyTrainingRefresh217(v){
+ const root=$('pyTrainingList217');if(!root)return;root.textContent='Cargando ejercicios…';
+ try{
+  const result=await pyRpc('py_list_training_v217',{});if(!root.isConnected)return;
+  const rows=result?.rows||[];
+  root.innerHTML='<p><strong>'+esc(result?.total||0)+' pedidos marcados</strong> · últimos 100</p>'+
+  (rows.length?'<form id="pyTrainingDelete217"><div class="py-table"><table><thead><tr><th>Seleccionar</th><th>Pedido</th><th>Estado</th><th>Motivo</th><th>Protección</th><th>Acción</th></tr></thead><tbody>'+
+  rows.map(r=>'<tr><td><input type="checkbox" name="training_order" value="'+esc(r.order_number)+'" '+(r.blocked?'disabled':'')+' aria-label="Seleccionar '+esc(pyCode(r.order_number))+'"></td><td>'+esc(pyCode(r.order_number))+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.note)+'</td><td>'+esc(r.blocked||'Apto para limpieza')+'</td><td><button type="button" data-unmark-training217="'+esc(r.order_number)+'">Quitar marca</button></td></tr>').join('')+
+  '</tbody></table></div><button type="submit" class="py-training-delete217">Eliminar pruebas seleccionadas</button><div class="py-info" role="status" hidden></div></form>':'<p>No hay ejercicios marcados.</p>');
+  root.querySelectorAll('[data-unmark-training217]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar la marca de capacitación? El pedido no se borrará.'))return;b.disabled=true;try{await pyRpc('py_mark_training_v217',{p_number:Number(b.dataset.unmarkTraining217),p_mark:false,p_note:null});await pyTrainingRefresh217(v)}catch(e){alert(e.message||'No se pudo quitar la marca');b.disabled=false}});
+  pyBind('pyTrainingDelete217',async form=>{
+   const selected=[...form.querySelectorAll('input[name=training_order]:checked:not(:disabled)')].map(x=>Number(x.value));
+   if(!selected.length)throw Error('Selecciona al menos un ejercicio apto.');
+   if(!confirm('¿Eliminar definitivamente '+selected.length+' pedidos de capacitación? '+selected.map(pyCode).join(', ')+'. Se borrarán sus cotizaciones, guías y pagos sandbox asociados. No se puede deshacer.'))return;
+   const phrase=prompt('Segunda confirmación. Escribe exactamente ELIMINAR PRUEBAS para continuar.');
+   if(phrase!=='ELIMINAR PRUEBAS'){pyStatus(form,'Operación cancelada. No se eliminó nada.');return;}
+   const deleted=await pyRpc('py_delete_training_v217',{p_numbers:selected,p_confirmation:phrase});
+   alert('Se eliminaron '+deleted+' pedidos de capacitación. Los registros protegidos y clientes se conservan.');
+   await pyOpen(v);
+  });
+ }catch(e){if(root.isConnected)root.textContent='No se pudo consultar: '+(e.message||'Ejecuta primero la migración V21.6.2.')}
+}
+function pyTrainingBind217(v){
+ const button=$('pyTrainingListBtn217');if(!button)return;
+ button.onclick=()=>pyTrainingRefresh217(v);
+ pyBind('pyTrainingMark217',async f=>{
+  const raw=pyVal(f,'order').toUpperCase().replace(/^PY-/,''),number=Number(raw);
+  if(!/^\d+$/.test(raw)||!Number.isSafeInteger(number)||number<1)throw Error('Escribe un número de pedido válido.');
+  if(!confirm('¿Confirmas que '+pyCode(number)+' es un ejercicio ficticio de capacitación? Al marcarlo no se borrará.'))return;
+  await pyRpc('py_mark_training_v217',{p_number:number,p_mark:true,p_note:pyVal(f,'note')});
+  f.reset();pyStatus(f,'Ejercicio marcado. Podrás seleccionarlo para eliminarlo al terminar la capacitación.');await pyTrainingRefresh217(v);
+ });
+}
+
 async function pyManagement(v,token){
  if(!pyCan('management'))return;
  pyMonth=pyMonth||pyMonthNow();
@@ -223,8 +265,10 @@ async function pyManagement(v,token){
  pyMgmtPanel('Logística','logistics21',pyMgmtRow('Pedidos sin despachar',m.dispatch_pending,'Confirmados o en preparación',true)+pyMgmtRow('En tránsito',m.in_transit,'Despachados, sin entregar')+pyMgmtRow('Envíos vencidos',m.overdue_shipments,'Fecha prevista superada',true)+pyMgmtRow('Incidencias de envío',m.incidents,'Requieren seguimiento',true),'mg-logistics')+
  pyMgmtPanel('Coordinación técnica','field21',pyMgmtRow('Informes por revisar',m.review_orders,'Servicios de contratistas',true)+pyMgmtRow('Pendientes de aval',m.awaiting_authorization,'Revisadas por el equipo',true)+pyMgmtRow('Honorarios por pagar',m.payout_pending,money(m.payout_amount)+' autorizados',true),'mg-technical')+
  '<article class="mg-area mg-admin"><div class="mg-area-head"><h3>Administración</h3></div><ul>'+pyMgmtRow('Registros fiscales pendientes',m.invoices_pending,'Cargados, aún sin validar',true)+pyMgmtRow('Productos sin inventario confirmado',m.stock_unknown,'Productos visibles',true)+'</ul><div class="mg-area-actions"><button class="mg-link" type="button" data-mgmt-view="finance21">Contabilidad ↗</button><button class="mg-link" type="button" data-mgmt-view="catalog11">Catálogo ↗</button></div></article></div>'+
+ pyTrainingUI217()+
  '<details class="mg-settings"><summary><b>Pedidos de prueba excluidos ('+esc(m.excluded_count||0)+')</b></summary><p>Excluye pedidos ficticios de los indicadores sin modificar los registros contables.</p><form id="pyExclude" class="py-form"><div class="py-grid"><label>Número de pedido<input name="order" required maxlength="22" placeholder="PY-000002"></label>'+pySelect('action','Acción',[['exclude','Excluir del tablero'],['restore','Volver a incluir']],null)+pyArea('note','Motivo','required minlength="3" maxlength="500"')+'</div><button type="submit" class="primary">Guardar decisión</button><div class="py-info" role="status" hidden></div></form>'+pyTable(['Pedido excluido','Motivo','Actualización'],(m.excluded_orders||[]).map(x=>[pyCode(x.order_number),x.note,pyDate(x.updated_at)]))+'</details><p class="mg-footnote">Ventas cobradas: pagos aprobados en ambiente real, por fecha de registro en Colombia. Se excluyen pruebas sandbox; las pruebas manuales deben identificarse. No sustituye estados financieros.</p>';
  if(!pyShow(v,token,html))return;
+ pyTrainingBind217(v);
  $('pyMonthChoice').onchange=()=>{let value=$('pyMonthChoice').value;if(/^\d{4}-(0[1-9]|1[0-2])$/.test(value)){pyMonth=value;pyOpen(v)}};
  $(v).querySelectorAll('[data-mgmt-month]').forEach(b=>b.onclick=()=>{pyMonth=b.dataset.mgmtMonth;pyOpen(v)});
  $(v).querySelectorAll('[data-mgmt-view]').forEach(b=>b.onclick=()=>{let nav=$('nav11').querySelector('[data-view="'+b.dataset.mgmtView+'"]');if(nav&&!nav.hidden)nav.click()});
@@ -375,6 +419,33 @@ $('pyPhotoRemove').onclick=async()=>{
 };
 $('detail12').addEventListener('close',()=>{selected12=null;pyPhotoReset()});
 
+/* V21.6.2: arte publicitario de campañas. Solo se carga al guardar. */
+const pyCampaignArt217={'Seguridad':'seguridad','Cámaras WiFi e IP':'seguridad','Computadores':'computadores','Impresión':'impresion','Redes':'redes','Energía':'energia','Climatización':'climatizacion'};
+function pyCampaignArtUrl217(path){
+ if(!path||!/^[a-f0-9-]{36}\.(webp|jpg|png)$/.test(path))return '';
+ try{return db.storage.from('py-store-creative').getPublicUrl(path).data.publicUrl||''}catch(e){return ''}
+}
+async function pyCampaignCompress217(file){
+ if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('Selecciona una imagen JPG, PNG o WebP de máximo 12 MB.');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  if(!img.naturalWidth||!img.naturalHeight)throw Error('Imagen inválida.');
+  const scale=Math.min(1,700/img.naturalWidth,1600/img.naturalHeight);
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#071426';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  for(const quality of [.87,.75,.62,.48]){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+   if(blob&&blob.type==='image/webp'&&blob.size<=716800)return blob;
+  }
+  for(const quality of [.8,.65,.5]){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   if(blob&&blob.size<=716800)return blob;
+  }
+  throw Error('La imagen sigue siendo demasiado pesada. Reduce su tamaño.');
+ }finally{URL.revokeObjectURL(url)}
+}
+
 let pyCampaignEdit216=null,pyCampaignFeedback216='';
 const pyCampaignDate216=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function pyCampaignStatus216(c,p,today){
@@ -388,8 +459,8 @@ async function pyCampaigns216(v,token){
  const records=await pyRows('py_store_campaigns','*','updated_at',100);
  const catalog=items||[],today=pyCampaignDate216(),selected=records.find(c=>c.id===pyCampaignEdit216)||null;
  const available=catalog.filter(p=>p.active),byId=new Map(catalog.map(p=>[String(p.id),p]));
- const html='<div class="py-campaign-head216"><div><h2>Publicidad de la tienda</h2><p>Un producto por anuncio. Los destacados aparecen a la izquierda y las ofertas a la derecha. En celulares comparten un carrusel.</p></div><button data-py-refresh>Actualizar</button></div>'+
- '<div class="py-campaign-note216">Si no hay campañas vigentes, la tienda muestra productos recomendados sin descuentos ficticios.</div>'+
+ const html='<div class="py-campaign-head216"><div><h2>Publicidad de la tienda</h2><p>Vallas verticales con arte propio. Destacados a la izquierda, ofertas a la derecha. En celulares comparten un carrusel.</p></div><button data-py-refresh>Actualizar</button></div>'+
+ '<div class="py-campaign-note216">Si no hay campañas vigentes, la tienda muestra publicidad de categorías con imágenes de referencia, sin descuentos ficticios.</div>'+
  (pyCampaignFeedback216?'<p class="py-campaign-saved216" role="status">'+esc(pyCampaignFeedback216)+'</p>':'')+
  '<div class="py-box"><h3>'+(selected?'Editar campaña':'Crear campaña')+'</h3><form id="pyCampaignForm216">'+
  '<div class="py-campaign-layout216"><div><label>Buscar en el catálogo<input id="pyCampaignSearch216" placeholder="Nombre, categoría o marca" maxlength="100"></label><label>Producto<select name="product" required id="pyCampaignProduct216"><option value="">Selecciona un producto</option></select></label><div class="py-campaign-fields216">'+
@@ -397,15 +468,17 @@ async function pyCampaigns216(v,token){
  pyInput('headline','Título corto (opcional)','text','maxlength="65" placeholder="Ej. Cámara IP 4 MP"')+
  pyInput('start','Fecha de inicio','date','required')+pyInput('end','Fecha final','date','')+'</div>'+
  '<div id="pyCampaignOffer216" hidden><label>Precio anterior real (COP)<input name="reference" inputmode="decimal" type="number" min="0.01" max="999999999999.99" step="0.01"></label><p><small>El precio de venta se toma del catálogo. Si necesitas rebajarlo, actualízalo en Precios e inventario. Al terminar la campaña se oculta el anuncio; el precio del catálogo no se revierte.</small></p>'+pyCheck('confirmed','Confirmo que el precio anterior es real y autorizo publicar la oferta.')+'</div>'+
+ '<fieldset class="py-campaign-upload217"><legend>Imagen publicitaria (opcional)</legend><label>Subir diseño vertical<input id="pyCampaignArt217" name="creative" type="file" accept="image/jpeg,image/png,image/webp"></label><small>Preferible proporción 1:3 o 1:4, fondo completo, sin precio ni botón impresos. La imagen será pública. JPG, PNG o WebP.</small><p id="pyCampaignArtStatus217" aria-live="polite"></p><button type="button" id="pyCampaignRemoveArt217">Quitar imagen propia</button></fieldset>'+
  pyCheck('enabled','Activar campaña')+
  '<div class="py-log-actions"><button type="submit" class="primary">Guardar campaña</button>'+(selected?'<button type="button" id="pyCampaignNew216">Nueva campaña</button>':'')+'</div><div class="py-info" role="status" hidden></div></div>'+
- '<div class="py-campaign-preview216"><p class="py-campaign-kicker216" id="pyCampaignPreviewKind216">Equipo destacado</p><b id="pyCampaignPreviewTitle216">Selecciona un producto</b><div id="pyCampaignPreviewImage216"></div><p id="pyCampaignPreviewPrice216"></p><small>Vista previa de contenido del anuncio</small></div></div></form></div>'+
+ '<div class="py-campaign-preview216"><p class="py-campaign-kicker216" id="pyCampaignPreviewKind216">Equipo destacado</p><b id="pyCampaignPreviewTitle216">Selecciona un producto</b><p id="pyCampaignPreviewPrice216"></p><div id="pyCampaignPreviewImage216"></div><small>Vista previa · imagen de referencia</small><span class="py-campaign-demo217">Ver producto ›</span></div></div></form></div>'+
  '<h3>Campañas guardadas <small>(últimas 100)</small></h3><div class="py-table"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Vigencia</th><th>Precio actual</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+
  records.map((c,i)=>{let p=byId.get(String(c.product_id));return '<tr><td>'+esc(p?.name||'Producto no disponible')+'</td><td>'+esc(c.kind)+'</td><td>'+esc(c.starts_on)+' — '+esc(c.ends_on||'Sin fecha final')+'</td><td>'+esc(p?.price==null?'Consultar':money(p.price))+'</td><td><span class="py-campaign-status216">'+esc(pyCampaignStatus216(c,p,today))+'</span></td><td><button type="button" data-edit-campaign216="'+i+'">Editar</button></td></tr>'}).join('')+(records.length?'':'<tr><td colspan="6">Aún no hay campañas programadas.</td></tr>')+'</tbody></table></div>';
  if(!pyShow(v,token,html))return;
  pyCampaignFeedback216='';
  const f=$('pyCampaignForm216'),sel=$('pyCampaignProduct216'),search=$('pyCampaignSearch216');
- let chosen=selected?String(selected.product_id):'';
+ let chosen=selected?String(selected.product_id):'',creativePath=selected?.creative_path||null;
+ const creativeInput=$('pyCampaignArt217'),removeArt=$('pyCampaignRemoveArt217'),creativeStatus=$('pyCampaignArtStatus217');
  function options(){
   const q=search.value.toLowerCase().trim(),valid=available.filter(p=>[p.name,p.brand,p.cat].join(' ').toLowerCase().includes(q));
   const current=byId.get(chosen);
@@ -420,14 +493,19 @@ async function pyCampaigns216(v,token){
   $('pyCampaignPreviewTitle216').textContent=f.elements.headline.value.trim()||p?.name||'Selecciona un producto';
   $('pyCampaignPreviewPrice216').textContent=p?(p.price==null?'Consultar precio':money(p.price)):'';
   const slot=$('pyCampaignPreviewImage216');slot.replaceChildren();
-  if(p?.image){const img=document.createElement('img');img.src=p.image;img.alt=p.name;img.onerror=()=>{slot.textContent='No se pudo cargar la imagen'};slot.append(img)}
-  else slot.textContent=p?'Producto sin foto':'Sin producto seleccionado';
+  const file=creativeInput.files?.[0],asset=p&&pyCampaignArt217[p.cat];
+  const src=file?URL.createObjectURL(file):pyCampaignArtUrl217(creativePath)||(asset?'campanas/'+asset+'.webp':'');
+  if(src){const img=document.createElement('img');img.src=src;img.alt='Vista previa del arte publicitario';img.onload=()=>{if(file)URL.revokeObjectURL(src)};img.onerror=()=>{if(file)URL.revokeObjectURL(src);slot.textContent='No se pudo cargar el diseño'};slot.append(img)}
+  else slot.textContent='Sin pieza de categoría: anuncio tipográfico';
+  creativeStatus.textContent=file?'Nueva imagen: '+file.name:creativePath?'Imagen propia guardada':'Se utilizará el diseño de la categoría si existe.';
+  removeArt.hidden=!file&&!creativePath;
+
  }
  f.elements.kind.value=selected?.kind||'Destacado';f.elements.headline.value=selected?.headline||'';
  f.elements.start.value=selected?.starts_on||today;f.elements.end.value=selected?.ends_on||'';
  f.elements.reference.value=selected?.reference_price??'';f.elements.enabled.checked=!!selected?.enabled;
  options();preview();search.oninput=options;sel.onchange=()=>{chosen=sel.value;f.elements.confirmed.checked=false;preview()};
- f.elements.kind.onchange=()=>{f.elements.confirmed.checked=false;preview()};f.elements.reference.oninput=()=>{f.elements.confirmed.checked=false};f.elements.headline.oninput=preview;f.elements.enabled.onchange=preview;
+ f.elements.kind.onchange=()=>{f.elements.confirmed.checked=false;preview()};f.elements.reference.oninput=()=>{f.elements.confirmed.checked=false};f.elements.headline.oninput=preview;f.elements.enabled.onchange=preview;creativeInput.onchange=preview;removeArt.onclick=()=>{creativeInput.value='';creativePath=null;preview()};
  if($('pyCampaignNew216'))$('pyCampaignNew216').onclick=()=>{pyCampaignEdit216=null;pyOpen(v)};
  $(v).querySelectorAll('[data-edit-campaign216]').forEach(b=>b.onclick=()=>{pyCampaignEdit216=records[Number(b.dataset.editCampaign216)].id;pyOpen(v)});
  pyBind('pyCampaignForm216',async form=>{
@@ -435,7 +513,19 @@ async function pyCampaigns216(v,token){
   if(!p)throw Error('Selecciona un producto.');
   if(enabled&&(!p.active||!p.image))throw Error('Activa el producto y agrega primero su fotografía.');
   if(kind==='Oferta'&&enabled&&(!pyBool(form,'confirmed')||!(Number(p.price)>0)||!(ref>Number(p.price))))throw Error('Confirma el precio anterior real; el precio actual debe ser inferior.');
-  await pyRpc('py_save_campaign_v216',{p_id:selected?.id||null,p_product:Number(p.id),p_kind:kind,p_headline:pyVal(form,'headline'),p_starts:pyVal(form,'start'),p_ends:pyVal(form,'end')||null,p_reference:ref,p_enabled:enabled,p_confirmed:kind==='Oferta'&&pyBool(form,'confirmed')});
+  let uploaded=null;
+  try{
+   const file=creativeInput.files?.[0];
+   if(file){
+    const blob=await pyCampaignCompress217(file),session=check(await db.auth.getUser()),uid=session.user?.id;
+    if(!uid)throw Error('Sesión vencida.');
+    const path=crypto.randomUUID()+'.'+(blob.type==='image/webp'?'webp':'jpg');
+    check(await db.storage.from('py-store-creative').upload(path,blob,{contentType:blob.type,upsert:false,cacheControl:'3600'}));
+    uploaded=path;
+   }
+   await pyRpc('py_save_campaign_v217',{p_id:selected?.id||null,p_product:Number(p.id),p_kind:kind,p_headline:pyVal(form,'headline'),p_starts:pyVal(form,'start'),p_ends:pyVal(form,'end')||null,p_reference:ref,p_enabled:enabled,p_confirmed:kind==='Oferta'&&pyBool(form,'confirmed'),p_creative_path:uploaded||creativePath});
+  }catch(e){if(uploaded){try{await db.storage.from('py-store-creative').remove([uploaded])}catch(_){} }throw e}
+
   pyCampaignEdit216=null;pyCampaignFeedback216='Campaña guardada.';await pyOpen(v);
  });
 }

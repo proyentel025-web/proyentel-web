@@ -260,6 +260,41 @@ header{background:var(--n);color:white;position:sticky;top:0;z-index:10;box-shad
 @media(prefers-reduced-motion:reduce){#shop .campaign-img216 img{transition:none}}
 @media(max-width:370px){#shop .campaign-mobile216 .campaign-ad216{padding:11px;gap:7px}#shop .campaign-mobile216 .campaign-kicker216{font-size:10px}}
 
+/* V21.6.2: vallas de fotografía ambiental. Mantiene altura, posición fija y carrusel. */
+#shop .campaign-ad216{background:#071426;color:white;isolation:isolate}
+#shop .campaign-ad216.offer216,#shop .campaign-ad216.recommend216{background:#111118}
+#shop .campaign-ad216:before{display:none}
+#shop .campaign-art217{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center 62%;z-index:-2;pointer-events:none;mask-image:linear-gradient(to bottom,transparent,black 11%,black 88%,transparent);-webkit-mask-image:linear-gradient(to bottom,transparent,black 11%,black 88%,transparent)}
+#shop .campaign-ad216:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#071426d9 0%,#07142677 23%,transparent 43%,transparent 77%,#071426dd 92%);pointer-events:none}
+#shop .campaign-ad216.offer216:after,#shop .campaign-ad216.recommend216:after{background:linear-gradient(180deg,#0c1221ed 0%,#0c122170 24%,transparent 43%,transparent 75%,#10101add 95%)}
+#shop .campaign-name216{overflow-wrap:normal;word-break:normal;hyphens:auto;text-wrap:balance;-webkit-line-clamp:unset;display:block;overflow:visible}
+#shop .campaign-kicker216{font-weight:750;letter-spacing:.045em}
+#shop .campaign-sub217{font-size:clamp(12px,1vw,17px);font-weight:650;line-height:1.25;margin:0;color:#fff}
+#shop .campaign-foot217{display:flex;flex-direction:column;gap:5px;min-width:0}
+#shop .campaign-ref217{font-size:9px;line-height:1.2;color:#dde8f6}
+#shop .campaign-ad216 .campaign-link216{font-size:12px}
+#shop .campaign-ad216 .campaign-name216,#shop .campaign-price216,#shop .campaign-sub217{text-shadow:0 2px 8px #000}
+#shop .campaign-mobile216 .campaign-ad216{display:block;min-height:190px;padding:14px 46% 15px 15px}
+#shop .campaign-mobile216 .campaign-art217{left:51%;width:49%;object-fit:cover;object-position:center 60%;mask-image:linear-gradient(to right,transparent,black 17%);-webkit-mask-image:linear-gradient(to right,transparent,black 17%)}
+#shop .campaign-mobile216 .campaign-ad216:after{background:linear-gradient(90deg,#09182d 0%,#09182da0 42%,transparent 73%)}
+#shop .campaign-mobile216 .campaign-ad216.offer216:after,#shop .campaign-mobile216 .campaign-ad216.recommend216:after{background:linear-gradient(90deg,#151523 0%,#151523a0 42%,transparent 73%)}
+#shop .campaign-mobile216 .campaign-name216{font-size:clamp(16px,4vw,22px);overflow-wrap:break-word}
+#shop .campaign-mobile216 .campaign-foot217{align-items:flex-start}
+#shop .campaign-mobile216 .campaign-link216{padding:10px 13px}
+@media(min-width:1450px){
+ #shop .campaign-rail216 .campaign-ad216{gap:clamp(7px,1.3vh,14px);padding-top:clamp(11px,2.8vh,26px)}
+ #shop .campaign-rail216 .campaign-art217{height:80%;top:14%;object-position:center 62%}
+ #shop .campaign-rail216 .campaign-brand217{margin-bottom:clamp(4px,1.4vh,16px)}
+ #shop .campaign-rail216 .campaign-kicker216{font-size:clamp(11px,.85vw,15px);color:#ffb06b}
+ #shop .campaign-rail216 .campaign-name216{font-size:clamp(16px,1.22vw,24px);line-height:1.12;text-transform:uppercase;max-width:100%;overflow-wrap:break-word}
+ #shop .campaign-rail216 .campaign-sub217{max-width:100%;overflow-wrap:break-word}
+ #shop .campaign-rail216 .campaign-foot217{margin-top:auto;width:100%;flex:none}
+ #shop .campaign-rail216 .campaign-price216{font-size:clamp(14px,1.12vw,20px)}
+ #shop .campaign-rail216 .campaign-link216{order:initial;margin-top:0}
+ #shop .campaign-rail216 .campaign-ad216:not(.has-art217){background:radial-gradient(ellipse at 50% 50%,#164d80,#071426 65%)}
+ #shop .campaign-rail216 .campaign-ad216:not(.has-art217).recommend216,#shop .campaign-rail216 .campaign-ad216:not(.has-art217).offer216{background:radial-gradient(ellipse at 50% 50%,#a94718,#111118 65%)}
+}
+
 </style>
 </head><body>
 <header><div class="nav"><a class="brand" href="#" onclick="page('shop');return false"><svg aria-label="P de PROYENTEL" height="65" viewbox="0 0 64 72" width="58" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient id="g" x2="1" y2="1"><stop stop-color="#ff9b36"></stop><stop offset="1" stop-color="#e64d1a"></stop></lineargradient></defs><path d="M4 2H43L62 20V54H26L43 37V20H25Z M4 20H25V70L4 50Z" fill="url(#g)"></path></svg><span><b id="brandName">PROYENTEL <span style="color:#ff8527">STORE</span></b><small id="brandSub">Tecnología a tu alcance</small></span></a><button class="hamb" onclick="document.querySelector('.navlinks').classList.toggle('open')">☰</button><nav class="navlinks"><button class="active" id="bshop" onclick="page('shop')">TIENDA</button><button onclick="page('business')">BUSINESS</button><button id="bservices" onclick="page('services')">SERVICIOS</button><button onclick="page('services');setTimeout(()=&gt;document.getElementById('about').scrollIntoView({behavior:'smooth'}),150)">NOSOTROS</button><button onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">CONTACTO</button></nav><a class="phone" href="https://wa.me/573502515494">☎ 350 251 5494</a><button aria-label="Carrito de pedidos" class="carttop" onclick="showCart()">🛒 <span id="cartCount">0</span></button></div></header>
@@ -519,83 +554,55 @@ function campaignLists216(catalog,rows,today){
  let ads=rows.map(c=>({...c,product:byId.get(Number(c.product_id))})).filter(c=>campaignValid216(c,c.product,today));
  const unique=lst=>{const seen=new Set();return lst.filter(x=>!seen.has(x.product.id)&&seen.add(x.product.id))};
  let left=unique(ads.filter(c=>c.kind==='Destacado')),right=unique(ads.filter(c=>c.kind==='Oferta'));
- const prefer=['Seguridad','Computadores','Impresión','Redes','Climatización','Energía'];
- const ordered=[...prefer.map(cat=>images.find(p=>p.cat===cat)).filter(Boolean),...images];
- const fallback=(excluded,kind)=>unique(ordered.filter(p=>!excluded.has(p.id)).map(p=>({id:'auto-'+kind+'-'+p.id,kind,product:p}))).slice(0,4);
- if(!left.length)left=fallback(new Set(right.map(c=>c.product.id)),'Destacado').slice(0,right.length?4:Math.min(4,Math.max(1,Math.floor(images.length/2))));
- if(!right.length)right=fallback(new Set(left.map(c=>c.product.id)),'Recomendado');
+ const fallback=(excluded,excludedCats,kind,preferred)=>{
+  const ordered=[...preferred.map(cat=>images.find(p=>p.cat===cat&&!excluded.has(p.id))).filter(Boolean),...images];
+  const seen=new Set(excludedCats);
+  return ordered.filter(p=>!excluded.has(p.id)&&!seen.has(p.cat)&&seen.add(p.cat))
+   .map(p=>({id:'auto-'+kind+'-'+p.cat,kind,product:p,automatic:true})).slice(0,3);
+ };
+ if(!left.length)left=fallback(new Set(right.map(c=>c.product.id)),new Set(right.map(c=>c.product.cat)),'Destacado',['Seguridad','Redes','Impresión']).slice(0,right.length?3:Math.min(3,Math.max(1,Math.floor(new Set(images.map(p=>p.cat)).size/2))));
+ if(!right.length)right=fallback(new Set(left.map(c=>c.product.id)),new Set(left.map(c=>c.product.cat)),'Recomendado',['Computadores','Energía','Climatización']);
  const mobile=[];for(let i=0;i<Math.max(left.length,right.length);i++){if(left[i])mobile.push(left[i]);if(right[i])mobile.push(right[i])}
  return {left,right,mobile};
 }
 const campaignRoots216={left:document.getElementById('campaignLeft216'),right:document.getElementById('campaignRight216'),mobile:document.getElementById('campaignMobile216')};
-/* V21.6.1: recorte de fondo claro exclusivamente para banners; las fotos del catálogo no se alteran. */
-const campaignPhotoCache217=new Map();
-function campaignCutPixels217(data,w,h){
- const n=w*h,edge=[];
- for(let x=0;x<w;x++){edge.push(x,(h-1)*w+x)}
- for(let y=1;y<h-1;y++){edge.push(y*w,y*w+w-1)}
- const neutral=i=>{const j=i*4,r=data[j],g=data[j+1],b=data[j+2];return Math.max(r,g,b)-Math.min(r,g,b)<=14};
- let opaque=0,light=0, transparent=0;
- for(const i of edge){const j=i*4;if(data[j+3]<10){transparent++;continue}opaque++;if(neutral(i)&&Math.min(data[j],data[j+1],data[j+2])>=247)light++}
- const alreadyTransparent=transparent/edge.length>=.7;
- // No se intenta borrar fondos fotográficos ni hacer un recorte agresivo de objetos blancos.
- if(!alreadyTransparent&&(!opaque||light/opaque<.70))return null;
- if(!alreadyTransparent){
-  const visited=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
-  const push=i=>{if(visited[i])return;visited[i]=1;const j=i*4;if(data[j+3]<10||(neutral(i)&&Math.min(data[j],data[j+1],data[j+2])>=247))queue[tail++]=i};
-  for(const i of edge)push(i);
-  while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;data[i*4+3]=0;if(x>0)push(i-1);if(x<w-1)push(i+1);if(y>0)push(i-w);if(y<h-1)push(i+w)}
-  if(tail<n*.035)return null;
+/* V21.6.2: vallas creativas completas; ninguna foto del catálogo se recorta. */
+const campaignThemes217={
+ 'Seguridad':{title:'Seguridad inteligente',asset:'seguridad',label:'Soluciones de seguridad'},
+ 'Cámaras WiFi e IP':{title:'Seguridad inteligente',asset:'seguridad',label:'Cámaras WiFi e IP'},
+ 'Computadores':{title:'Tecnología para ti',asset:'computadores',label:'Computadores y portátiles'},
+ 'Redes':{title:'Conexión sin límites',asset:'redes',label:'Equipos de red'},
+ 'Impresión':{title:'Imprime tus ideas',asset:'impresion',label:'Impresoras y soluciones'},
+ 'Energía':{title:'Protege tu energía',asset:'energia',label:'UPS y protección eléctrica'},
+ 'Climatización':{title:'Confort inteligente',asset:'climatizacion',label:'Aires acondicionados'}
+};
+function campaignArtwork217(c){
+ if(c.creative_path&&/^[a-f0-9-]{36}\.(webp|jpg|png)$/.test(c.creative_path)&&catalogDb){
+  try{const u=catalogDb.storage.from('py-store-creative').getPublicUrl(c.creative_path).data.publicUrl;if(/^https:\/\//.test(u))return u}catch(e){}
  }
- let x0=w,y0=h,x1=-1,y1=-1,visible=0;
- for(let i=0;i<n;i++){if(data[i*4+3]<20)continue;const x=i%w,y=(i/w)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);visible++}
- if(visible<n*.015||x1<x0||y1<y0)return null;
- const pad=Math.max(2,Math.ceil(Math.max(x1-x0+1,y1-y0+1)*.025));
- return {x:Math.max(0,x0-pad),y:Math.max(0,y0-pad),w:Math.min(w-1,x1+pad)-Math.max(0,x0-pad)+1,h:Math.min(h-1,y1+pad)-Math.max(0,y0-pad)+1};
+ const t=campaignThemes217[c.product.cat];return t?'campanas/'+t.asset+'.webp':'';
 }
-function campaignPhoto217(src){
- if(campaignPhotoCache217.has(src))return campaignPhotoCache217.get(src);
- const task=new Promise(resolve=>{
-  let img,timer,finished=false;
-  const done=result=>{if(finished)return;finished=true;if(timer)clearTimeout(timer);resolve(result)};
-  try{
-   img=new Image();
-   if(/^https?:\/\//i.test(src))img.crossOrigin='anonymous';
-   timer=setTimeout(()=>done(src),4500);
-   img.onerror=()=>done(src);
-   img.onload=()=>{
-    if(finished)return;
-    try{
-     const scale=Math.min(1,540/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
-     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
-     const pixels=ctx.getImageData(0,0,w,h),bounds=campaignCutPixels217(pixels.data,w,h);
-     if(!bounds)return done(src);
-     ctx.putImageData(pixels,0,0);
-     const crop=document.createElement('canvas');crop.width=bounds.w;crop.height=bounds.h;
-     crop.getContext('2d').drawImage(canvas,bounds.x,bounds.y,bounds.w,bounds.h,0,0,bounds.w,bounds.h);
-     done(crop.toDataURL('image/png'));
-    }catch(e){done(src)}
-   };
-   img.src=src;
-  }catch(e){done(src)}
- });
- campaignPhotoCache217.set(src,task);
- if(campaignPhotoCache217.size>24)campaignPhotoCache217.delete(campaignPhotoCache217.keys().next().value);
- return task;
+function campaignAdMarkup216(c){
+ const p=c.product,t=campaignThemes217[p.cat],auto=!!c.automatic,offer=c.kind==='Oferta',name=auto?(t?.title||p.cat):(c.headline||p.name);
+ const kicker=auto?'':offer?'OFERTA ESPECIAL':'EQUIPO DESTACADO';
+ const subtitle=auto?(t?.label||'Explora el catálogo'):'';
+ const price=!auto&&Number(p.price)>0?'<p class="campaign-price216">'+(offer?'<s>'+esc(cop(c.reference_price))+'</s>':'')+esc(cop(p.price))+'</p>':'';
+ const art=campaignArtwork217(c),label=auto?'Ver '+(p.cat==='Computadores'?'computadores':p.cat==='Seguridad'?'seguridad':p.cat.toLowerCase()):offer?'Ver oferta':'Ver producto';
+ return '<div class="campaign-ad216 '+(offer?'offer216':c.kind==='Recomendado'?'recommend216':'')+(art?' has-art217':'')+'">'+
+ (art?'<img class="campaign-art217" src="'+esc(art)+'" alt="" decoding="async" aria-hidden="true">':'')+
+ '<div class="campaign-copy216"><div class="campaign-brand217"><span data-campaign-logo></span><b>PROYENTEL<em>STORE</em></b></div>'+
+ (kicker?'<p class="campaign-kicker216">'+kicker+'</p>':'')+'<h2 class="campaign-name216" title="'+esc(name)+'">'+esc(name)+'</h2>'+
+ (subtitle?'<p class="campaign-sub217">'+esc(subtitle)+'</p>':'')+price+
+ '<div class="campaign-foot217">'+(art?'<small class="campaign-ref217">Imagen de referencia</small>':'')+
+ '<button type="button" class="campaign-link216" data-campaign-product="'+p.id+'" aria-label="'+esc(label+(auto?'':': '+p.name))+'">'+esc(label)+' ›</button></div></div></div>';
 }
-async function campaignShowPhoto217(img,p){
- const src=productPhoto(p),display=await campaignPhoto217(src);
- if(!img.isConnected)return;
- img.onerror=()=>{if(display!==src&&img.getAttribute('src')!==src){img.src=src;return}img.onerror=null;img.src=placeholder(p.cat)};
- img.src=display;
+function campaignOpen217(c){
+ if(!c.automatic){detail(Number(c.product.id));return}
+ page('shop');category=c.product.cat;brandSelected9='Todas';limit=24;
+ document.getElementById('search').value='';drawProducts();
+ document.getElementById('results').scrollIntoView({block:'start',behavior:campaignReduced216?'auto':'smooth'});
 }
 
-function campaignAdMarkup216(c){
- const p=c.product,offer=c.kind==='Oferta',name=c.headline||p.name,kicker=offer?'OFERTA ESPECIAL':c.kind==='Recomendado'?'SELECCIÓN DE TIENDA':'EQUIPO DESTACADO';
- const price=Number(p.price)>0?'<p class="campaign-price216">'+(offer?'<s>'+esc(cop(c.reference_price))+'</s>':'')+esc(cop(p.price))+'</p>':'';
- return '<div class="campaign-ad216 '+(offer?'offer216':c.kind==='Recomendado'?'recommend216':'')+'"><div class="campaign-copy216"><div class="campaign-brand217"><span data-campaign-logo></span><b>PROYENTEL<em>STORE</em></b></div><p class="campaign-kicker216">'+kicker+'</p><h2 class="campaign-name216" title="'+esc(p.name)+'">'+esc(name)+'</h2>'+price+'<button type="button" class="campaign-link216" data-campaign-product="'+p.id+'" aria-label="'+esc((offer?'Ver oferta: ':'Ver producto: ')+p.name)+'">'+(offer?'Ver oferta':'Ver producto')+' ›</button></div><div class="campaign-img216"><img decoding="async" data-campaign-photo alt="'+esc(p.name)+'"></div></div>';
-}
 function campaignRender216(key){
  const root=campaignRoots216[key],state=campaignState216[key],ad=state.items[state.index],content=root.querySelector('[data-campaign-content]'),control=root.querySelector('[data-campaign-controls]');
  root.hidden=!ad;
@@ -603,9 +610,9 @@ function campaignRender216(key){
  content.innerHTML=campaignAdMarkup216(ad);
  const logo=document.querySelector('header .brand svg'),target=content.querySelector('[data-campaign-logo]');
  if(logo&&target&&typeof logo.cloneNode==='function'){const mark=logo.cloneNode(true);mark.querySelector('defs')?.remove();mark.querySelector('path')?.setAttribute('fill','#ff8129');mark.setAttribute('aria-hidden','true');mark.removeAttribute('aria-label');target.appendChild(mark)}
- const image=content.querySelector('[data-campaign-photo]');
- if(image)campaignShowPhoto217(image,ad.product);
- content.querySelector('[data-campaign-product]').onclick=e=>detail(Number(e.currentTarget.dataset.campaignProduct));
+ const image=content.querySelector('.campaign-art217');
+ if(image)image.onerror=()=>{image.onerror=null;const fallback=campaignThemes217[ad.product.cat];if(fallback&&!image.getAttribute('src').startsWith('campanas/'))image.src='campanas/'+fallback.asset+'.webp';else image.remove()};
+ content.querySelector('[data-campaign-product]').onclick=()=>campaignOpen217(ad);
  control.hidden=state.items.length<2;
  control.querySelector('[data-campaign-count]').textContent=(state.index+1)+' / '+state.items.length;
  const pause=control.querySelector('[data-campaign-pause]');
@@ -615,7 +622,7 @@ function campaignUpdate216(){
  const lists=campaignLists216(products,campaignRows216,campaignToday216());
  for(let key of Object.keys(campaignState216)){
   let state=campaignState216[key],prior=state.items[state.index],next=lists[key];
-  let same=state.items.length===next.length&&state.items.every((c,i)=>c.id===next[i].id&&c.reference_price===next[i].reference_price&&c.headline===next[i].headline&&c.product.price===next[i].product.price&&c.product.image===next[i].product.image&&c.product.name===next[i].product.name);
+  let same=state.items.length===next.length&&state.items.every((c,i)=>c.id===next[i].id&&c.reference_price===next[i].reference_price&&c.headline===next[i].headline&&c.creative_path===next[i].creative_path&&c.product.price===next[i].product.price&&c.product.image===next[i].product.image&&c.product.name===next[i].product.name);
   if(same)continue;
   state.items=next;let i=prior?next.findIndex(c=>c.id===prior.id):-1;state.index=i>=0?i:0;campaignRender216(key);
  }
@@ -639,7 +646,7 @@ function campaignTick216(){
 }
 async function loadCampaigns216(){
  if(campaignFetch216||!catalogDb)return;campaignFetch216=true;
- try{const {data,error}=await catalogDb.rpc('py_public_campaigns_v216');if(error)throw error;campaignRows216=Array.isArray(data)?data:[]}
+ try{let {data,error}=await catalogDb.rpc('py_public_campaigns_v217');if(error){({data,error}=await catalogDb.rpc('py_public_campaigns_v216'))}if(error)throw error;campaignRows216=Array.isArray(data)?data:[]}
  catch(e){campaignRows216=[];console.warn('Campañas no disponibles; se muestran recomendaciones sin descuentos.')}
  finally{campaignFetch216=false;campaignUpdate216()}
 }
