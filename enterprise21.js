@@ -2,11 +2,11 @@
 let pyRole='',pyEpoch=0,pyActive='',pyFieldBucket='active',pyFieldPage=0,pyFieldQuery='',pyMonth='',pyFinPage=0,pyFinSearch='';
 const pyTech=window.PY_TECH;
 const pyScopes={gerente:['*'],tecnico_comercial:['catalog','supplier','orders_read','orders_write','customers_read','customers_write','rewards','network','logistics','field'],catalogo:['catalog','supplier'],comercial:['orders_read','orders_write','customers_read','customers_write','rewards'],operaciones:['orders_read','network','logistics','field'],contabilidad:['orders_read','customers_read','finance','payout']};
-const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog',network11:'network',suppliers13:'supplier',quotes14:'supplier',orders15:'orders_read',customers16:'customers_write',control21:'users',payments21:'finance',finance21:'finance',logistics21:'logistics',rewards21:'rewards',field21:['field','payout']};
+const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog',network11:'network',suppliers13:'supplier',quotes14:'supplier',orders15:'orders_read',customers16:'customers_write',control21:'users',payments21:'finance',finance21:'finance',logistics21:'logistics',campaigns21:'catalog',rewards21:'rewards',field21:['field','payout']};
 const pyRoleNames={gerente:'Gerencia',tecnico_comercial:'Técnico Comercial',catalogo:'Catálogo y compras',comercial:'Comercial',operaciones:'Operaciones',contabilidad:'Contabilidad',contratista:'Contratista'};
 const pyCan=s=>!!(pyScopes[pyRole]?.includes('*')||pyScopes[pyRole]?.includes(s));
 const pyViewAllowed=v=>[pyViews[v]].flat().some(pyCan);
-function pyClear(){pyEpoch++;pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
+function pyClear(){pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
 $('pyLogout').onclick=()=>$('logout').click();
 async function pyGuard(){
  const session=check(await db.auth.getSession()).session;$('app').hidden=true;$('login').hidden=!!session;
@@ -102,6 +102,8 @@ async function pyOpen(v){
   $('pyFinSearch').onsubmit=e=>{e.preventDefault();pyFinSearch=pyVal(e.target,'q');pyFinPage=0;pyFinanceCatalog(token)};await pyFinanceCatalog(token);
  }else if(v==='logistics21'){
   await pyLogistics(v,token);
+ }else if(v==='campaigns21'){
+  await pyCampaigns216(v,token);
  }else if(v==='rewards21'){
   const [orders,coupons,rd,eligible]=await Promise.all([pyOrders(['Cotizado']),pyRows('py_coupons','*','starts_on'),pyRows('py_redemptions'),pyRpc('py_reward_report',{})]);
   if(!pyShow(v,token,pyHead('Promociones y PROYENTEL Rewards','Activa cupones cuando confirmes sus condiciones. Las compras elegibles no equivalen a un sorteo autorizado ni a un premio garantizado.')+
@@ -372,3 +374,68 @@ $('pyPhotoRemove').onclick=async()=>{
  finally{if(pyPhotoCurrent(id,seq)){$('pyPhotoUpload').disabled=false;$('pyPhotoRemove').disabled=false}}
 };
 $('detail12').addEventListener('close',()=>{selected12=null;pyPhotoReset()});
+
+let pyCampaignEdit216=null,pyCampaignFeedback216='';
+const pyCampaignDate216=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function pyCampaignStatus216(c,p,today){
+ if(!c.enabled)return 'Desactivada';
+ if(c.ends_on&&c.ends_on<today)return 'Finalizada';
+ if(!p?.active||!p?.image)return 'Sin producto activo / foto';
+ if(c.kind==='Oferta'&&(!(Number(p.price)>0)||!(Number(c.reference_price)>Number(p.price))))return 'Revisar precio';
+ return c.starts_on>today?'Programada':'En tienda';
+}
+async function pyCampaigns216(v,token){
+ const records=await pyRows('py_store_campaigns','*','updated_at',100);
+ const catalog=items||[],today=pyCampaignDate216(),selected=records.find(c=>c.id===pyCampaignEdit216)||null;
+ const available=catalog.filter(p=>p.active),byId=new Map(catalog.map(p=>[String(p.id),p]));
+ const html='<div class="py-campaign-head216"><div><h2>Publicidad de la tienda</h2><p>Un producto por anuncio. Los destacados aparecen a la izquierda y las ofertas a la derecha. En celulares comparten un carrusel.</p></div><button data-py-refresh>Actualizar</button></div>'+
+ '<div class="py-campaign-note216">Si no hay campañas vigentes, la tienda muestra productos recomendados sin descuentos ficticios.</div>'+
+ (pyCampaignFeedback216?'<p class="py-campaign-saved216" role="status">'+esc(pyCampaignFeedback216)+'</p>':'')+
+ '<div class="py-box"><h3>'+(selected?'Editar campaña':'Crear campaña')+'</h3><form id="pyCampaignForm216">'+
+ '<div class="py-campaign-layout216"><div><label>Buscar en el catálogo<input id="pyCampaignSearch216" placeholder="Nombre, categoría o marca" maxlength="100"></label><label>Producto<select name="product" required id="pyCampaignProduct216"><option value="">Selecciona un producto</option></select></label><div class="py-campaign-fields216">'+
+ pySelect('kind','Tipo de anuncio',[['Destacado','Destacado · lateral izquierdo'],['Oferta','Oferta · lateral derecho']],null)+
+ pyInput('headline','Título corto (opcional)','text','maxlength="65" placeholder="Ej. Cámara IP 4 MP"')+
+ pyInput('start','Fecha de inicio','date','required')+pyInput('end','Fecha final','date','')+'</div>'+
+ '<div id="pyCampaignOffer216" hidden><label>Precio anterior real (COP)<input name="reference" inputmode="decimal" type="number" min="0.01" max="999999999999.99" step="0.01"></label><p><small>El precio de venta se toma del catálogo. Si necesitas rebajarlo, actualízalo en Precios e inventario. Al terminar la campaña se oculta el anuncio; el precio del catálogo no se revierte.</small></p>'+pyCheck('confirmed','Confirmo que el precio anterior es real y autorizo publicar la oferta.')+'</div>'+
+ pyCheck('enabled','Activar campaña')+
+ '<div class="py-log-actions"><button type="submit" class="primary">Guardar campaña</button>'+(selected?'<button type="button" id="pyCampaignNew216">Nueva campaña</button>':'')+'</div><div class="py-info" role="status" hidden></div></div>'+
+ '<div class="py-campaign-preview216"><p class="py-campaign-kicker216" id="pyCampaignPreviewKind216">Equipo destacado</p><b id="pyCampaignPreviewTitle216">Selecciona un producto</b><div id="pyCampaignPreviewImage216"></div><p id="pyCampaignPreviewPrice216"></p><small>Vista previa de contenido del anuncio</small></div></div></form></div>'+
+ '<h3>Campañas guardadas <small>(últimas 100)</small></h3><div class="py-table"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Vigencia</th><th>Precio actual</th><th>Estado</th><th>Acción</th></tr></thead><tbody>'+
+ records.map((c,i)=>{let p=byId.get(String(c.product_id));return '<tr><td>'+esc(p?.name||'Producto no disponible')+'</td><td>'+esc(c.kind)+'</td><td>'+esc(c.starts_on)+' — '+esc(c.ends_on||'Sin fecha final')+'</td><td>'+esc(p?.price==null?'Consultar':money(p.price))+'</td><td><span class="py-campaign-status216">'+esc(pyCampaignStatus216(c,p,today))+'</span></td><td><button type="button" data-edit-campaign216="'+i+'">Editar</button></td></tr>'}).join('')+(records.length?'':'<tr><td colspan="6">Aún no hay campañas programadas.</td></tr>')+'</tbody></table></div>';
+ if(!pyShow(v,token,html))return;
+ pyCampaignFeedback216='';
+ const f=$('pyCampaignForm216'),sel=$('pyCampaignProduct216'),search=$('pyCampaignSearch216');
+ let chosen=selected?String(selected.product_id):'';
+ function options(){
+  const q=search.value.toLowerCase().trim(),valid=available.filter(p=>[p.name,p.brand,p.cat].join(' ').toLowerCase().includes(q));
+  const current=byId.get(chosen);
+  const rows=[...valid];if(current&&!rows.some(p=>String(p.id)===chosen))rows.unshift(current);
+  sel.innerHTML='<option value="">Selecciona un producto</option>'+pyOpt(rows.map(p=>[String(p.id),p.name+' · '+(p.price==null?'Consultar':money(p.price))+(p.active?'':' · Inactivo')]));
+  sel.value=chosen;
+ }
+ function preview(){
+  const offer=f.elements.kind.value==='Oferta',p=byId.get(sel.value);
+  $('pyCampaignOffer216').hidden=!offer;f.elements.reference.disabled=!offer;f.elements.reference.required=offer;f.elements.end.required=offer;f.elements.confirmed.disabled=!offer;f.elements.confirmed.required=offer&&f.elements.enabled.checked;
+  $('pyCampaignPreviewKind216').textContent=offer?'Oferta especial':'Equipo destacado';
+  $('pyCampaignPreviewTitle216').textContent=f.elements.headline.value.trim()||p?.name||'Selecciona un producto';
+  $('pyCampaignPreviewPrice216').textContent=p?(p.price==null?'Consultar precio':money(p.price)):'';
+  const slot=$('pyCampaignPreviewImage216');slot.replaceChildren();
+  if(p?.image){const img=document.createElement('img');img.src=p.image;img.alt=p.name;img.onerror=()=>{slot.textContent='No se pudo cargar la imagen'};slot.append(img)}
+  else slot.textContent=p?'Producto sin foto':'Sin producto seleccionado';
+ }
+ f.elements.kind.value=selected?.kind||'Destacado';f.elements.headline.value=selected?.headline||'';
+ f.elements.start.value=selected?.starts_on||today;f.elements.end.value=selected?.ends_on||'';
+ f.elements.reference.value=selected?.reference_price??'';f.elements.enabled.checked=!!selected?.enabled;
+ options();preview();search.oninput=options;sel.onchange=()=>{chosen=sel.value;f.elements.confirmed.checked=false;preview()};
+ f.elements.kind.onchange=()=>{f.elements.confirmed.checked=false;preview()};f.elements.reference.oninput=()=>{f.elements.confirmed.checked=false};f.elements.headline.oninput=preview;f.elements.enabled.onchange=preview;
+ if($('pyCampaignNew216'))$('pyCampaignNew216').onclick=()=>{pyCampaignEdit216=null;pyOpen(v)};
+ $(v).querySelectorAll('[data-edit-campaign216]').forEach(b=>b.onclick=()=>{pyCampaignEdit216=records[Number(b.dataset.editCampaign216)].id;pyOpen(v)});
+ pyBind('pyCampaignForm216',async form=>{
+  let kind=pyVal(form,'kind'),ref=kind==='Oferta'?Number(pyVal(form,'reference')):null,p=byId.get(pyVal(form,'product')),enabled=pyBool(form,'enabled');
+  if(!p)throw Error('Selecciona un producto.');
+  if(enabled&&(!p.active||!p.image))throw Error('Activa el producto y agrega primero su fotografía.');
+  if(kind==='Oferta'&&enabled&&(!pyBool(form,'confirmed')||!(Number(p.price)>0)||!(ref>Number(p.price))))throw Error('Confirma el precio anterior real; el precio actual debe ser inferior.');
+  await pyRpc('py_save_campaign_v216',{p_id:selected?.id||null,p_product:Number(p.id),p_kind:kind,p_headline:pyVal(form,'headline'),p_starts:pyVal(form,'start'),p_ends:pyVal(form,'end')||null,p_reference:ref,p_enabled:enabled,p_confirmed:kind==='Oferta'&&pyBool(form,'confirmed')});
+  pyCampaignEdit216=null;pyCampaignFeedback216='Campaña guardada.';await pyOpen(v);
+ });
+}
