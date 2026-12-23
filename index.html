@@ -189,24 +189,26 @@ header{background:var(--n);color:white;position:sticky;top:0;z-index:10;box-shad
 @media(prefers-reduced-motion:reduce){#services .area-image-button2141 img,#services .photo-grid2141 img,#services .original-gallery2141 img{transition:none}}
 </style>
 <style>
-/* V21.6: campañas laterales, solo en la tienda. */
+/* V21.6.1: anuncios panorámicos verticales, solo en la tienda. */
 #shop .campaign-frame216{--campaign-top:96px;max-width:1900px;margin:0 auto}
 #shop .campaign-rail216{display:none}
 #shop .campaign-mobile216{margin:0 auto 16px;max-width:730px}
 #shop .campaign-box216[hidden],#shop .campaign-mobile216[hidden]{display:none!important}
-#shop .campaign-ad216{position:relative;isolation:isolate;overflow:hidden;border:1px solid #254361;border-radius:15px;color:white;background:radial-gradient(ellipse at 70% 64%,#144e86 0%,#0c2a49 40%,#07192d 76%);box-shadow:0 6px 18px #07192d18;padding:16px;display:grid;gap:11px}
+#shop .campaign-ad216{position:relative;isolation:isolate;overflow:hidden;border:1px solid #254361;border-radius:15px;color:white;background:radial-gradient(ellipse at 75% 65%,#155bbb 0%,#0b2b55 28%,#081b32 60%,#071426 86%);box-shadow:0 6px 18px #07192d18;padding:16px;display:grid;gap:11px}
 #shop .campaign-ad216:before{content:"";position:absolute;z-index:-1;inset:auto -44% -24% -30%;height:52%;border:2px solid #3697dc65;border-radius:50%;box-shadow:0 0 38px #248cd66b,inset 0 0 25px #248cd651;transform:rotate(-25deg);pointer-events:none}
-#shop .campaign-ad216.offer216{background:radial-gradient(ellipse at 90% 73%,#b64e12 0%,#602d20 25%,#0b233c 65%,#08192c 90%)}
-#shop .campaign-ad216.offer216:before{border-color:#ff9b4555;box-shadow:0 0 40px #fa790759}
-#shop .campaign-ad216.recommend216{background:radial-gradient(ellipse at 85% 78%,#176d71 0%,#104357 32%,#0b233d 74%)}
+#shop .campaign-ad216.offer216,#shop .campaign-ad216.recommend216{background:radial-gradient(ellipse at 96% 69%,#f4871d 0%,#ad410d 21%,#48252a 43%,#081a2e 72%,#071426 95%)}
+#shop .campaign-ad216.offer216:before,#shop .campaign-ad216.recommend216:before{border-color:#ff9b4555;box-shadow:0 0 40px #fa790759}
+
 #shop .campaign-copy216{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:7px}
 #shop .campaign-kicker216{font-size:11px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;color:#ffa253;margin:0;line-height:1.3}
 #shop .campaign-name216{font-size:clamp(15px,1.22vw,22px);line-height:1.15;margin:0;color:white;font-weight:850;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #shop .campaign-price216{margin:0;font-size:clamp(13px,1.1vw,19px);font-weight:800;color:white;line-height:1.2}
 #shop .campaign-price216 s{display:block;font-size:11px;font-weight:500;color:#e1e7ee;margin:0 0 3px}
-#shop .campaign-img216{display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden;background:linear-gradient(150deg,#fff,#e9f0f7);border-radius:12px;padding:9px;border:1px solid #ffffff93;box-shadow:0 8px 16px #0003}
-#shop .campaign-img216 img{display:block;width:100%;height:100%;max-height:210px;object-fit:contain}
-#shop .campaign-link216{background:#f47721;border:none;border-radius:8px;color:white;font-weight:800;padding:10px 9px;font-size:13px;cursor:pointer;min-width:0;white-space:normal}
+#shop .campaign-img216{display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden;background:transparent;border:0;padding:0;box-shadow:none;position:relative}
+#shop .campaign-img216 img{display:block;width:100%;height:100%;max-height:210px;object-fit:contain;filter:drop-shadow(0 10px 11px #0007);transition:opacity .2s;position:relative;z-index:1}
+#shop .campaign-img216 img:not([src]){opacity:0}
+#shop .campaign-brand217{display:none}
+#shop .campaign-link216{background:#f47721;border:none;border-radius:999px;color:white;font-weight:800;padding:12px 9px;font-size:13px;cursor:pointer;min-width:0;white-space:normal}
 #shop .campaign-link216:hover{background:#cf5107}
 #shop .campaign-controls216{display:flex;justify-content:center;align-items:center;gap:6px;margin:7px 0 0;color:#52687a}
 #shop .campaign-controls216 button{background:#fff;border:1px solid #d6e0e8;border-radius:6px;color:#153a55;min-height:30px;min-width:30px;font-size:14px;cursor:pointer;padding:3px 6px}
@@ -224,14 +226,38 @@ header{background:var(--n);color:white;position:sticky;top:0;z-index:10;box-shad
  #shop .campaign-frame216.has-campaigns216>.storewrap{margin:0 auto;max-width:1500px;width:100%;min-width:0;padding:0 0 50px}
  #shop .campaign-frame216.has-campaigns216 .campaign-rail216{display:block;min-width:0;align-self:stretch}
  #shop .campaign-sticky216{position:sticky;top:var(--campaign-top)}
- #shop .campaign-rail216 .campaign-ad216{height:clamp(340px,calc(100dvh - var(--campaign-top) - 64px),525px);display:flex;flex-direction:column;gap:12px;padding:14px 11px;justify-content:space-between}
+ #shop .campaign-rail216 .campaign-box216{position:relative;height:calc(100vh - var(--campaign-top) - 12px);height:calc(100dvh - var(--campaign-top) - 12px);min-height:430px}
+ #shop .campaign-rail216 [data-campaign-content]{height:100%}
+ #shop .campaign-rail216 .campaign-ad216{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,18px);padding:clamp(12px,2.4vh,26px) 11px 60px;text-align:center;justify-content:flex-start}
  #shop .campaign-rail216 .campaign-copy216{display:contents}
- #shop .campaign-rail216 .campaign-copy216:before{content:"PROYENTEL STORE";color:#f0f6fb;font-size:10px;font-weight:800;letter-spacing:.03em;padding-bottom:8px;margin-bottom:3px;border-bottom:2px solid #f47721}
- #shop .campaign-rail216 .campaign-img216{order:1;flex:1;min-height:95px;max-height:225px;margin:4px 0}
- #shop .campaign-rail216 .campaign-link216{order:2;width:100%;margin-top:auto}
+ #shop .campaign-rail216 .campaign-brand217{display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;flex:none;color:white;font-size:clamp(11px,.91vw,17px);font-weight:900;line-height:1.12}
+ #shop .campaign-brand217 svg{width:clamp(26px,3.9vh,40px);height:clamp(29px,4.4vh,44px);display:block}
+ #shop .campaign-brand217 em{display:block;color:#ff8b35;font-style:normal;font-size:.85em}
+ #shop .campaign-brand217:after,#shop .campaign-rail216 .campaign-kicker216:after{content:"";display:block;width:27px;height:3px;background:#ff822a;margin:9px auto 0;border-radius:3px}
+ #shop .campaign-rail216 .campaign-kicker216{color:white;font-size:clamp(12px,1.03vw,18px);font-weight:850;line-height:1.18;max-width:100%;flex:none}
+ #shop .campaign-rail216 .campaign-name216{font-size:clamp(16px,1.35vw,24px);-webkit-line-clamp:3;flex:none}
+ #shop .campaign-rail216 .campaign-price216{font-size:clamp(15px,1.13vw,21px);flex:none}
+ #shop .campaign-rail216 .campaign-img216{order:1;flex:1 1 0;min-height:64px;max-height:none;margin:0 -4px;overflow:visible;isolation:isolate}
+ #shop .campaign-rail216 .campaign-img216:before{content:"";position:absolute;inset:13% -12% 8%;border-radius:50%;background:radial-gradient(ellipse,#4cace252 0%,transparent 68%);z-index:-1;pointer-events:none}
+ #shop .campaign-rail216 .offer216 .campaign-img216:before,#shop .campaign-rail216 .recommend216 .campaign-img216:before{background:radial-gradient(ellipse,#ffcd7c55 0%,transparent 67%)}
+ #shop .campaign-rail216 .campaign-img216 img{max-height:100%;width:100%;height:100%;object-fit:contain}
+ #shop .campaign-rail216 .campaign-link216{order:2;width:100%;margin-top:auto;flex:none}
+ #shop .campaign-rail216 .campaign-controls216{position:absolute;bottom:13px;left:0;right:0;z-index:2;margin:0;color:#fff;gap:4px}
+ #shop .campaign-rail216 .campaign-controls216 button{background:#071829a0;color:white;border-color:#ffffff47;border-radius:50%;min-width:27px;min-height:27px;padding:2px}
+ #shop .campaign-rail216 .campaign-controls216 span{color:#e6eff9}
+ /* Deja libres los botones flotantes de asesoría y WhatsApp sin acortar el fondo del anuncio. */
+ #shop #campaignRight216 .campaign-ad216{padding-bottom:164px}
+ #shop #campaignRight216 .campaign-controls216{bottom:123px}
  #shop .campaign-frame216 .storewrap .chips{grid-template-columns:repeat(10,minmax(0,1fr))}
 }
-@media(min-width:1450px) and (max-height:560px){#shop .campaign-sticky216{position:static}}
+@media(min-width:1450px) and (max-height:680px){
+ #shop .campaign-sticky216{position:static}
+ #shop .campaign-rail216 .campaign-box216{min-height:600px}
+ #shop .campaign-rail216 .campaign-ad216{gap:8px}
+ #shop .campaign-rail216 .campaign-brand217 svg{width:25px;height:28px}
+ #shop .campaign-rail216 .campaign-brand217:after,#shop .campaign-rail216 .campaign-kicker216:after{margin-top:5px}
+} 
+@media(prefers-reduced-motion:reduce){#shop .campaign-img216 img{transition:none}}
 @media(max-width:370px){#shop .campaign-mobile216 .campaign-ad216{padding:11px;gap:7px}#shop .campaign-mobile216 .campaign-kicker216{font-size:10px}}
 
 </style>
@@ -502,16 +528,83 @@ function campaignLists216(catalog,rows,today){
  return {left,right,mobile};
 }
 const campaignRoots216={left:document.getElementById('campaignLeft216'),right:document.getElementById('campaignRight216'),mobile:document.getElementById('campaignMobile216')};
+/* V21.6.1: recorte de fondo claro exclusivamente para banners; las fotos del catálogo no se alteran. */
+const campaignPhotoCache217=new Map();
+function campaignCutPixels217(data,w,h){
+ const n=w*h,edge=[];
+ for(let x=0;x<w;x++){edge.push(x,(h-1)*w+x)}
+ for(let y=1;y<h-1;y++){edge.push(y*w,y*w+w-1)}
+ const neutral=i=>{const j=i*4,r=data[j],g=data[j+1],b=data[j+2];return Math.max(r,g,b)-Math.min(r,g,b)<=14};
+ let opaque=0,light=0, transparent=0;
+ for(const i of edge){const j=i*4;if(data[j+3]<10){transparent++;continue}opaque++;if(neutral(i)&&Math.min(data[j],data[j+1],data[j+2])>=247)light++}
+ const alreadyTransparent=transparent/edge.length>=.7;
+ // No se intenta borrar fondos fotográficos ni hacer un recorte agresivo de objetos blancos.
+ if(!alreadyTransparent&&(!opaque||light/opaque<.70))return null;
+ if(!alreadyTransparent){
+  const visited=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
+  const push=i=>{if(visited[i])return;visited[i]=1;const j=i*4;if(data[j+3]<10||(neutral(i)&&Math.min(data[j],data[j+1],data[j+2])>=247))queue[tail++]=i};
+  for(const i of edge)push(i);
+  while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;data[i*4+3]=0;if(x>0)push(i-1);if(x<w-1)push(i+1);if(y>0)push(i-w);if(y<h-1)push(i+w)}
+  if(tail<n*.035)return null;
+ }
+ let x0=w,y0=h,x1=-1,y1=-1,visible=0;
+ for(let i=0;i<n;i++){if(data[i*4+3]<20)continue;const x=i%w,y=(i/w)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);visible++}
+ if(visible<n*.015||x1<x0||y1<y0)return null;
+ const pad=Math.max(2,Math.ceil(Math.max(x1-x0+1,y1-y0+1)*.025));
+ return {x:Math.max(0,x0-pad),y:Math.max(0,y0-pad),w:Math.min(w-1,x1+pad)-Math.max(0,x0-pad)+1,h:Math.min(h-1,y1+pad)-Math.max(0,y0-pad)+1};
+}
+function campaignPhoto217(src){
+ if(campaignPhotoCache217.has(src))return campaignPhotoCache217.get(src);
+ const task=new Promise(resolve=>{
+  let img,timer,finished=false;
+  const done=result=>{if(finished)return;finished=true;if(timer)clearTimeout(timer);resolve(result)};
+  try{
+   img=new Image();
+   if(/^https?:\/\//i.test(src))img.crossOrigin='anonymous';
+   timer=setTimeout(()=>done(src),4500);
+   img.onerror=()=>done(src);
+   img.onload=()=>{
+    if(finished)return;
+    try{
+     const scale=Math.min(1,540/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
+     const pixels=ctx.getImageData(0,0,w,h),bounds=campaignCutPixels217(pixels.data,w,h);
+     if(!bounds)return done(src);
+     ctx.putImageData(pixels,0,0);
+     const crop=document.createElement('canvas');crop.width=bounds.w;crop.height=bounds.h;
+     crop.getContext('2d').drawImage(canvas,bounds.x,bounds.y,bounds.w,bounds.h,0,0,bounds.w,bounds.h);
+     done(crop.toDataURL('image/png'));
+    }catch(e){done(src)}
+   };
+   img.src=src;
+  }catch(e){done(src)}
+ });
+ campaignPhotoCache217.set(src,task);
+ if(campaignPhotoCache217.size>24)campaignPhotoCache217.delete(campaignPhotoCache217.keys().next().value);
+ return task;
+}
+async function campaignShowPhoto217(img,p){
+ const src=productPhoto(p),display=await campaignPhoto217(src);
+ if(!img.isConnected)return;
+ img.onerror=()=>{if(display!==src&&img.getAttribute('src')!==src){img.src=src;return}img.onerror=null;img.src=placeholder(p.cat)};
+ img.src=display;
+}
+
 function campaignAdMarkup216(c){
  const p=c.product,offer=c.kind==='Oferta',name=c.headline||p.name,kicker=offer?'OFERTA ESPECIAL':c.kind==='Recomendado'?'SELECCIÓN DE TIENDA':'EQUIPO DESTACADO';
  const price=Number(p.price)>0?'<p class="campaign-price216">'+(offer?'<s>'+esc(cop(c.reference_price))+'</s>':'')+esc(cop(p.price))+'</p>':'';
- return '<div class="campaign-ad216 '+(offer?'offer216':c.kind==='Recomendado'?'recommend216':'')+'"><div class="campaign-copy216"><p class="campaign-kicker216">'+kicker+'</p><h2 class="campaign-name216" title="'+esc(p.name)+'">'+esc(name)+'</h2>'+price+'<button type="button" class="campaign-link216" data-campaign-product="'+p.id+'" aria-label="'+esc((offer?'Ver oferta: ':'Ver producto: ')+p.name)+'">'+(offer?'Ver oferta':'Ver producto')+' ›</button></div><div class="campaign-img216"><img loading="lazy" decoding="async" src="'+esc(productPhoto(p))+'" alt="'+esc(p.name)+'" onerror="this.onerror=null;this.src=placeholder(this.alt)"></div></div>';
+ return '<div class="campaign-ad216 '+(offer?'offer216':c.kind==='Recomendado'?'recommend216':'')+'"><div class="campaign-copy216"><div class="campaign-brand217"><span data-campaign-logo></span><b>PROYENTEL<em>STORE</em></b></div><p class="campaign-kicker216">'+kicker+'</p><h2 class="campaign-name216" title="'+esc(p.name)+'">'+esc(name)+'</h2>'+price+'<button type="button" class="campaign-link216" data-campaign-product="'+p.id+'" aria-label="'+esc((offer?'Ver oferta: ':'Ver producto: ')+p.name)+'">'+(offer?'Ver oferta':'Ver producto')+' ›</button></div><div class="campaign-img216"><img decoding="async" data-campaign-photo alt="'+esc(p.name)+'"></div></div>';
 }
 function campaignRender216(key){
  const root=campaignRoots216[key],state=campaignState216[key],ad=state.items[state.index],content=root.querySelector('[data-campaign-content]'),control=root.querySelector('[data-campaign-controls]');
  root.hidden=!ad;
  if(!ad){content.replaceChildren();control.hidden=true;return}
  content.innerHTML=campaignAdMarkup216(ad);
+ const logo=document.querySelector('header .brand svg'),target=content.querySelector('[data-campaign-logo]');
+ if(logo&&target&&typeof logo.cloneNode==='function'){const mark=logo.cloneNode(true);mark.querySelector('defs')?.remove();mark.querySelector('path')?.setAttribute('fill','#ff8129');mark.setAttribute('aria-hidden','true');mark.removeAttribute('aria-label');target.appendChild(mark)}
+ const image=content.querySelector('[data-campaign-photo]');
+ if(image)campaignShowPhoto217(image,ad.product);
  content.querySelector('[data-campaign-product]').onclick=e=>detail(Number(e.currentTarget.dataset.campaignProduct));
  control.hidden=state.items.length<2;
  control.querySelector('[data-campaign-count]').textContent=(state.index+1)+' / '+state.items.length;
