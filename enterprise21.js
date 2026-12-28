@@ -6,7 +6,7 @@ const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog'
 const pyRoleNames={gerente:'Gerencia',tecnico_comercial:'Técnico Comercial',catalogo:'Catálogo y compras',comercial:'Comercial',operaciones:'Operaciones',contabilidad:'Contabilidad',contratista:'Contratista'};
 const pyCan=s=>!!(pyScopes[pyRole]?.includes('*')||pyScopes[pyRole]?.includes(s));
 const pyViewAllowed=v=>[pyViews[v]].flat().some(pyCan);
-function pyClear(){pyPayReset218();pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
+function pyClear(){pyFiscalReset219();pyPayReset218();pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
 $('pyLogout').onclick=()=>$('logout').click();
 async function pyGuard(){
  const session=check(await db.auth.getSession()).session;$('app').hidden=true;$('login').hidden=!!session;
@@ -130,6 +130,80 @@ function pyPayAction218(order,sandbox,v,token){
  root.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 
+/* V21.8 — facturador externo DIAN; PROYENTEL registra evidencia, no emite documentos. */
+let pyFiscalBucket219='pending',pyFiscalSearch219='',pyFiscalPage219=0,pyFiscalEpoch219=0,pyFiscalNotice219='';
+function pyFiscalReset219(){pyFiscalEpoch219++;pyFiscalBucket219='pending';pyFiscalSearch219='';pyFiscalPage219=0;pyFiscalNotice219=''}
+const pyDianGuide219='https://micrositios.dian.gov.co/sistema-de-facturacion-electronica/guia-de-facturacion-gratuita-dian/';
+const pyDianHome219='https://micrositios.dian.gov.co/sistema-de-facturacion-electronica/facturacion-gratuita-dian/';
+const pyDianCheck219='https://catalogo-vpfe.dian.gov.co/document/searchqr';
+function pyFiscalBadge219(s){return '<span class="py-fiscal-state '+(s==='Validada'?'good':['Incidencia','En revisión'].includes(s)?'warn':'')+'">'+esc(s==='Validada'?'Validada (registro manual)':s==='Sin registro'?'Por gestionar':s)+'</span>'}
+const pyFiscalLink219=(url,label)=>'<a class="py-fiscal-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
+function pyFiscalIntro219(){
+ return '<section class="py-fiscal-banner"><div><h3>Facturación gratuita DIAN</h3><p>Emisión manual en la DIAN. Registra aquí la factura real una vez verificada. No necesitas Siigo en esta etapa.</p></div><div class="py-fiscal-buttons">'+pyFiscalLink219(pyDianHome219,'Abrir facturador DIAN')+pyFiscalLink219(pyDianGuide219,'Guía de habilitación')+pyFiscalLink219(pyDianCheck219,'Consultar documento / CUFE')+'</div></section>'+
+ '<p class="py-fiscal-help">Confirma con tu contador la habilitación, numeración, impuestos y momento de emisión. El pago y la factura son estados independientes; esta bandeja organiza pedidos, no determina por sí sola la obligación fiscal.</p>';
+}
+function pyFiscalTable219(rows,history){
+ const heads=history?['Pedido','Cliente','Estado fiscal','Valor registrado','Número / proveedor','CUFE / consulta','Fecha de registro','Acción']:['Pedido / cliente','Estado del pedido','Valor del pedido','Estado del pago','Estado fiscal','Acción'];
+ return '<div class="py-table"><table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map((r,i)=>{
+ const order='<b>'+esc(pyCode(r.order_number))+'</b>'+(r.is_test?'<small>Capacitación / sandbox</small>':'');
+ const person=esc(r.fiscal_name||r.customer_name||'—');
+ const action=r.can_edit?'<button type="button" class="primary" data-fiscal-row219="'+i+'">'+(r.status==='Sin registro'?'Gestionar factura':'Actualizar registro')+'</button>':r.status==='Validada'?'<small>Protegido. Correcciones en el facturador.</small>':'<small>Solo consulta</small>';
+ return '<tr>'+(history?'<td>'+order+'</td><td>'+person+'</td><td>'+pyFiscalBadge219(r.status)+'</td><td>'+esc(money(r.invoice_amount))+'</td><td>'+esc(r.invoice_number||'—')+'<small>'+esc(r.provider||'')+'</small></td><td>'+(/^[0-9a-f]{96}$/i.test(r.cufe||'')?'<details><summary>Ver CUFE</summary><code class="py-fiscal-cufe">'+esc(r.cufe)+'</code></details>'+pyFiscalLink219(pyDianCheck219+'?documentkey='+encodeURIComponent(r.cufe),'Consultar DIAN'):'—')+'</td><td>'+esc(pyDate(r.updated_at))+'</td>':
+ '<td>'+order+'<small>'+person+'</small></td><td>'+esc(r.order_status)+'</td><td>'+esc(money(r.order_amount))+'</td><td>'+esc(r.payment_status)+'</td><td>'+pyFiscalBadge219(r.status)+'</td>')+'<td>'+action+'</td></tr>';
+ }).join('')+(rows.length?'':'<tr><td colspan="'+heads.length+'">'+(history?'No hay registros fiscales que mostrar.':'No hay pedidos reales por gestionar en esta lista.')+'</td></tr>')+'</tbody></table></div>';
+}
+async function pyFiscalLoad219(v,token){
+ const root=$('pyFiscalRoot219');if(!root)return;
+ const req=++pyFiscalEpoch219;root.textContent='Consultando bandeja fiscal…';
+ try{
+ const data=await pyRpc('py_list_invoices_v219',{p_bucket:pyFiscalBucket219,p_search:pyFiscalSearch219,p_page:pyFiscalPage219});
+ if(token!==pyEpoch||req!==pyFiscalEpoch219||!root.isConnected)return;
+ const total=Number(data.total)||0,history=pyFiscalBucket219==='history',rows=data.rows||[];
+ if(pyFiscalPage219&&pyFiscalPage219*25>=total){pyFiscalPage219=Math.max(0,Math.ceil(total/25)-1);return pyFiscalLoad219(v,token)}
+ const card=(label,total,kind)=>'<article class="py-fiscal-card '+kind+'"><small>'+label+'</small><strong>'+esc(total??0)+'</strong></article>';
+ const tab=(value,label)=>'<button type="button" data-fiscal-tab219="'+value+'" aria-pressed="'+(pyFiscalBucket219===value)+'" class="'+(pyFiscalBucket219===value?'primary':'')+'">'+label+'</button>';
+ root.innerHTML=(pyFiscalNotice219?'<p class="py-fiscal-ok" role="status">'+esc(pyFiscalNotice219)+'</p>':'')+
+ '<div class="py-fiscal-cards">'+card('Pedidos por gestionar',data.pending_count,'pending')+card('Facturas registradas como validadas',data.validated_count,'paid')+card('En revisión / incidencia',data.review_count,'review')+'</div>'+
+ '<p class="py-fiscal-help">Excluidos de nuevos registros fiscales: '+esc(data.excluded_count)+' pedido(s) de capacitación o con historial sandbox. Los registros existentes se conservan.</p>'+
+ '<div class="py-fiscal-buttons">'+tab('pending','Por gestionar · '+data.pending_count)+tab('history','Historial fiscal')+'</div>'+
+ '<form id="pyFiscalSearch219" class="py-fiscal-search"><label>Buscar pedido, cliente, número o CUFE<input name="q" maxlength="100" value="'+esc(pyFiscalSearch219)+'" placeholder="Ej. PY-…"></label><button type="submit">Buscar</button>'+(pyFiscalSearch219?'<button type="button" id="pyFiscalClear219">Limpiar</button>':'')+'</form>'+
+ '<div class="py-fiscal-listhead"><h3>'+(history?'Historial fiscal':'Pedidos por gestionar')+'</h3>'+(history?'<button type="button" id="pyFiscalCsv219">Exportar esta página CSV</button>':'')+'</div>'+
+ pyFiscalTable219(rows,history)+'<div class="py-fiscal-pages"><button type="button" id="pyFiscalPrev219" '+(!pyFiscalPage219?'disabled':'')+'>Anterior</button><small>'+esc(total?(pyFiscalPage219*25+1)+'–'+Math.min(total,(pyFiscalPage219+1)*25)+' de '+total:'0 registros')+'</small><button type="button" id="pyFiscalNext219" '+((pyFiscalPage219+1)*25>=total?'disabled':'')+'>Siguiente</button></div><div id="pyFiscalAction219"></div>';
+ pyFiscalNotice219='';
+ root.querySelectorAll('[data-fiscal-tab219]').forEach(b=>b.onclick=()=>{pyFiscalBucket219=b.dataset.fiscalTab219;pyFiscalPage219=0;pyFiscalSearch219='';pyFiscalLoad219(v,token)});
+ $('pyFiscalSearch219').onsubmit=e=>{e.preventDefault();pyFiscalSearch219=pyVal(e.currentTarget,'q');pyFiscalPage219=0;pyFiscalLoad219(v,token)};
+ if($('pyFiscalClear219'))$('pyFiscalClear219').onclick=()=>{pyFiscalSearch219='';pyFiscalPage219=0;pyFiscalLoad219(v,token)};
+ $('pyFiscalPrev219').onclick=()=>{pyFiscalPage219--;pyFiscalLoad219(v,token)};
+ $('pyFiscalNext219').onclick=()=>{pyFiscalPage219++;pyFiscalLoad219(v,token)};
+ if(history)$('pyFiscalCsv219').onclick=()=>download11('proyentel-registros-fiscales.csv',[['Pedido','Estado fiscal','Valor COP','Proveedor','Número','CUFE','Fecha de registro'],...rows.map(r=>[pyCode(r.order_number),r.status,r.invoice_amount,r.provider,r.invoice_number,r.cufe,pyDate(r.updated_at)])]);
+ root.querySelectorAll('[data-fiscal-row219]').forEach(b=>b.onclick=()=>pyFiscalAction219(rows[Number(b.dataset.fiscalRow219)],v,token,req));
+ }catch(e){if(token===pyEpoch&&req===pyFiscalEpoch219&&root.isConnected)root.textContent='No se pudo cargar la bandeja fiscal: '+(e.message||'Error de conexión')}
+}
+function pyFiscalAction219(r,v,token,req){
+ if(!r?.can_edit||r.is_test||token!==pyEpoch||req!==pyFiscalEpoch219)return;
+ const root=$('pyFiscalAction219'),order=esc(pyCode(r.order_number)),amount=esc(money(r.order_amount));
+ const field=(name,label,value,attrs)=>'<label>'+label+'<input name="'+name+'" value="'+esc(value||'')+'" '+attrs+'></label>';
+ const dataFields=field('name','Razón social / nombre fiscal',r.fiscal_name||r.customer_name,'required minlength="2" maxlength="150"')+field('doc','NIT / identificación',r.fiscal_id,'required minlength="3" maxlength="40"')+field('provider','Facturador externo',r.provider||'DIAN - Facturación Gratuita','maxlength="80"')+pySelect('state','Estado del registro',[['Por emitir','Por emitir'],['En revisión','En revisión'],['Incidencia','Incidencia'],['Validada','Validada externamente']],null);
+ root.innerHTML='<div class="py-box"><h3>Registro fiscal · '+order+' · '+amount+'</h3><p>Cliente de la solicitud: '+esc(r.customer_name||'—')+' · '+esc(r.customer_email||'—')+'. Verifica los datos fiscales y el total en el documento externo.</p><form id="pyInvoice219" class="py-form"><div class="py-grid">'+dataFields+'</div><div id="pyFiscalVerification219" hidden><p>'+pyFiscalLink219(pyDianCheck219,'Consultar factura ante DIAN')+'</p><div class="py-grid">'+field('number','Número completo con prefijo',r.invoice_number,'maxlength="100"')+field('cufe','CUFE real (96 caracteres)',r.cufe,'maxlength="96" pattern="[0-9a-fA-F]{96}"')+'</div>'+pyCheck('verified','Verifiqué externamente que la factura es válida y corresponde al pedido, cliente y valor total indicado. No es un documento de prueba.')+'</div><label>Observación<textarea name="note" maxlength="500">'+esc(r.note||'')+'</textarea></label><div class="py-fiscal-buttons"><button class="primary" type="submit">Guardar registro fiscal</button><button id="pyFiscalClose219" type="button">Cerrar</button></div><div class="py-info" role="status" hidden></div></form><small>PROYENTEL no transmite facturas a la DIAN ni conserva el XML/PDF original: guarda los soportes en tu archivo contable. Si requieres varias facturas, una nota crédito o corregir una factura validada, gestiona el caso con el contador en el facturador.</small></div>';
+ const f=$('pyInvoice219');
+ f.elements.state.value=r.status==='Sin registro'?'Por emitir':r.status;
+ const toggle=()=>{const on=f.elements.state.value==='Validada';$('pyFiscalVerification219').hidden=!on;f.elements.number.required=on;f.elements.cufe.required=on;f.elements.verified.required=on;f.elements.provider.required=on;if(!on)f.elements.verified.checked=false};
+ f.elements.state.onchange=toggle;toggle();
+ $('pyFiscalClose219').onclick=()=>root.replaceChildren();
+ pyBind('pyInvoice219',async form=>{
+  const state=pyVal(form,'state'),verified=pyBool(form,'verified');
+  if(state==='Validada'){
+   if(!verified||!confirm('¿Confirmas que verificaste la factura REAL ante la DIAN, por '+money(r.order_amount)+'? El registro quedará protegido.'))throw Error('Debes verificar y confirmar la factura real.');
+   if(!/^[0-9a-f]{96}$/i.test(pyVal(form,'cufe')))throw Error('El CUFE debe contener 96 caracteres hexadecimales.');
+  }
+  await pyRpc('py_invoice_record_v219',{p_order:r.order_id,p_status:state,p_fiscal_name:pyVal(form,'name'),p_fiscal_id:pyVal(form,'doc'),p_provider:pyVal(form,'provider'),p_number:state==='Validada'?pyVal(form,'number'):'',p_cufe:state==='Validada'?pyVal(form,'cufe'):'',p_note:pyVal(form,'note'),p_verified:state==='Validada'&&verified,p_expected_amount:Number(r.order_amount)});
+  if(token!==pyEpoch||req!==pyFiscalEpoch219)return;
+  pyFiscalNotice219='Registro guardado: '+pyCode(r.order_number)+'.';if(state==='Validada'){pyFiscalBucket219='history';pyFiscalPage219=0;pyFiscalSearch219=''}await pyFiscalLoad219(v,token);
+ });
+ root.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+
 async function pyOpen(v){
  if(!pyViewAllowed(v)||$('app').hidden)return;pyActive=v;const token=++pyEpoch;$(v).textContent='Cargando…';
  try{
@@ -146,20 +220,16 @@ async function pyOpen(v){
  }else if(v==='payments21'){
   await pyPayments218(v,token);
  }else if(v==='finance21'){
-  const [orders,inv,ex,pay]=await Promise.all([pyConfirmed(),pyRows('py_invoice_queue'),pyRows('py_accounting_expenses'),pyRows('py_payments')]);
-  let h=['Pedido','Estado fiscal','Valor','Proveedor','Número','CUFE','Fecha'],r=inv.map(i=>[pyOrderLabel(orders,i.order_id),i.status,money(i.amount),i.provider,i.invoice_number,i.cufe,pyDate(i.updated_at)]);
+  const [orders,ex,pay]=await Promise.all([pyConfirmed(),pyRows('py_accounting_expenses'),pyRows('py_payments')]);
   let eh=['Fecha','Concepto','Proveedor','Documento','Valor','Pedido'],er=ex.map(e=>[e.expense_date,e.category,e.supplier,e.document_reference,e.amount,pyOrderLabel(orders,e.order_id)]);
-  if(!pyShow(v,token,pyHead('Contabilidad y facturación electrónica','Prepara los datos fiscales y concilia ingresos y gastos. El registro interno no es una factura DIAN. La emisión automática requiere un proveedor habilitado y configuración fiscal.')+
-   '<div class="py-box"><h3>Conexión Siigo</h3><button id="pySiigo">Comprobar configuración del proveedor</button><pre class="py-info" id="pySiigoResult">Pendiente de activar y probar.</pre></div>'+
-   pyForm('pyInvoice','Registro fiscal del pedido',pyOrderChoice(orders)+pySelect('state','Estado',['Por emitir','En revisión','Validada','Incidencia'])+pyInput('name','Razón social / nombre')+pyInput('doc','NIT / identificación','text','required maxlength="40"')+pyInput('provider','Proveedor fiscal','text','maxlength="80"')+pyInput('number','Número de factura real','text','maxlength="100"')+pyInput('cufe','CUFE real (96 caracteres)','text','maxlength="96"')+pyArea('note','Observación','maxlength="500"'),'Guardar registro')+
-   '<h3>Facturas / pendientes</h3><button data-py-export>Exportar registros fiscales CSV</button>'+pyTable(h,r)+
-   pyForm('pyExpense','Registrar gasto soportado',pySelect('order','Pedido relacionado',[['','Sin pedido'],...pyOptsOrders(orders)],null)+pySelect('category','Concepto',['Compra proveedor','Transporte','Servicio contratista','Comisión','Otro'])+pyInput('supplier','Proveedor / beneficiario')+pyInput('document','Documento soporte')+pyInput('amount','Valor COP','number','required min="0.01" step="0.01"')+pyInput('date','Fecha','date')+pyArea('note','Observaciones','maxlength="500"'),'Registrar gasto')+
+  if(!pyShow(v,token,pyHead('Contabilidad y facturación electrónica','Gestiona registros fiscales, ingresos y gastos. El registro interno no sustituye la factura electrónica ni la contabilidad oficial.')+
+   pyFiscalIntro219()+'<div id="pyFiscalRoot219"></div><details class="py-box py-fiscal-future"><summary>Integración futura con Siigo (opcional)</summary><p>No contratada ni necesaria para registrar facturas externas manualmente.</p><button id="pySiigo">Comprobar configuración del proveedor</button><pre class="py-info" id="pySiigoResult">Pendiente de activar y probar.</pre></details>'+
+   '<p class="py-fiscal-help">Gastos: registra únicamente operaciones reales y conserva sus soportes. No registres gastos ficticios de capacitación.</p>'+pyForm('pyExpense','Registrar gasto real soportado',pySelect('order','Pedido relacionado',[['','Sin pedido'],...pyOptsOrders(orders)],null)+pySelect('category','Concepto',['Compra proveedor','Transporte','Servicio contratista','Comisión','Otro'])+pyInput('supplier','Proveedor / beneficiario')+pyInput('document','Documento soporte')+pyInput('amount','Valor COP','number','required min="0.01" step="0.01"')+pyInput('date','Fecha','date')+pyArea('note','Observaciones','maxlength="500"'),'Registrar gasto')+
    '<h3>Gastos (últimos 100)</h3><button id="pyExpenseCsv">Exportar gastos CSV</button>'+pyTable(eh,er)+'<h3>Conciliación (últimos 100 registros)</h3>'+pyTable(['Pedido','Medio','Ambiente','Estado','Valor COP'],pay.map(p=>[pyOrderLabel(orders,p.order_id),p.provider,p.environment,p.status,p.amount]))+'<div class="py-box"><h3>Costos y utilidad bruta por producto</h3><p><small>Precios y costos actuales, por unidad. No equivalen al resultado contable histórico ni incluyen otros gastos.</small></p><form id="pyFinSearch" class="py-field-search"><input name="q" maxlength="150" value="'+esc(pyFinSearch)+'" placeholder="Buscar por nombre, marca o categoría" aria-label="Buscar producto"><button>Buscar</button></form><div id="pyFinRows">Cargando…</div></div>'))return;
   $('pySiigo').onclick=async()=>{let b=$('pySiigo');b.disabled=true;try{$('pySiigoResult').textContent=JSON.stringify(check(await db.functions.invoke('siigo-config',{body:{}})),null,2)}catch(e){$('pySiigoResult').textContent='No configurado o error: '+e.message}finally{b.disabled=false}};
-  pyBind('pyInvoice',async f=>{if(pyVal(f,'state')==='Validada'&&!confirm('¿La factura fue validada realmente por el proveedor fiscal?'))return;await pyRpc('py_invoice_record',{p_order:pyVal(f,'order'),p_status:pyVal(f,'state'),p_fiscal_name:pyVal(f,'name'),p_fiscal_id:pyVal(f,'doc'),p_provider:pyVal(f,'provider'),p_number:pyVal(f,'number'),p_cufe:pyVal(f,'cufe'),p_note:pyVal(f,'note')});await pyOpen(v)});
   pyBind('pyExpense',async f=>{check(await db.from('py_accounting_expenses').insert({order_id:pyVal(f,'order')||null,category:pyVal(f,'category'),supplier:pyVal(f,'supplier'),document_reference:pyVal(f,'document'),amount:pyNum(f,'amount'),expense_date:pyVal(f,'date'),note:pyVal(f,'note')}));await pyOpen(v)});
-  pyExport(v,h,r);$('pyExpenseCsv').onclick=()=>download11('gastos-proyentel.csv',[eh,...er]);
-  $('pyFinSearch').onsubmit=e=>{e.preventDefault();pyFinSearch=pyVal(e.target,'q');pyFinPage=0;pyFinanceCatalog(token)};await pyFinanceCatalog(token);
+  $('pyExpenseCsv').onclick=()=>download11('gastos-proyentel.csv',[eh,...er]);
+  $('pyFinSearch').onsubmit=e=>{e.preventDefault();pyFinSearch=pyVal(e.target,'q');pyFinPage=0;pyFinanceCatalog(token)};await Promise.all([pyFiscalLoad219(v,token),pyFinanceCatalog(token)]);
  }else if(v==='logistics21'){
   await pyLogistics(v,token);
  }else if(v==='campaigns21'){
