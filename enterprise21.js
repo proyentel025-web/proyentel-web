@@ -2,11 +2,11 @@
 let pyRole='',pyEpoch=0,pyActive='',pyFieldBucket='active',pyFieldPage=0,pyFieldQuery='',pyMonth='',pyFinPage=0,pyFinSearch='';
 const pyTech=window.PY_TECH;
 const pyScopes={gerente:['*'],tecnico_comercial:['catalog','supplier','orders_read','orders_write','customers_read','customers_write','rewards','network','logistics','field'],catalogo:['catalog','supplier'],comercial:['orders_read','orders_write','customers_read','customers_write','rewards'],operaciones:['orders_read','network','logistics','field'],contabilidad:['orders_read','customers_read','finance','payout']};
-const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog',network11:'network',suppliers13:'supplier',quotes14:'supplier',orders15:'orders_read',customers16:'customers_write',control21:'users',payments21:'finance',finance21:'finance',contractors21:'finance',logistics21:'logistics',campaigns21:'catalog',rewards21:'rewards',field21:['field','payout']};
+const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog',network11:'network',suppliers13:'supplier',quotes14:'supplier',orders15:'orders_read',customers16:'customers_write',control21:'users',payments21:'finance',finance21:'finance',contractors21:'finance',logistics21:'logistics',campaigns21:'catalog',rewards21:'rewards',field21:['field','payout'],sst21:'sst',agenda21:'finance',proyectos21:'finance',postventa21:['customers_write','field'],lanzamiento21:'management'};
 const pyRoleNames={gerente:'Gerencia',tecnico_comercial:'Técnico Comercial',catalogo:'Catálogo y compras',comercial:'Comercial',operaciones:'Operaciones',contabilidad:'Contabilidad',contratista:'Contratista'};
 const pyCan=s=>!!(pyScopes[pyRole]?.includes('*')||pyScopes[pyRole]?.includes(s));
 const pyViewAllowed=v=>[pyViews[v]].flat().some(pyCan);
-function pyClear(){pyFiscalReset219();pyPayReset218();pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=$('cfAlertBadge').hidden=true}
+function pyClear(){pyFiscalReset219();pyPayReset218();pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21'))){$(id).dataset.py22='';$(id).replaceChildren();}$('pyProfile').hidden=$('pyLogout').hidden=$('cfAlertBadge').hidden=$('py22Alert').hidden=true}
 $('pyLogout').onclick=()=>$('logout').click();
 async function pyGuard(){
  const session=check(await db.auth.getSession()).session;$('app').hidden=true;$('login').hidden=!!session;
@@ -20,7 +20,7 @@ async function pyGuard(){
  if(pyCan('catalog'))await load();else{items=[];costs={};msg('Conectado · '+(pyRoleNames[staff.role]||staff.role))}
  await db.rpc('py_log_session',{p_action:'Entrada al panel'});
  $('nav11').querySelector('button[data-view]:not([hidden])')?.click();
- if(pyCan('network'))await networkLoad11();await o15BadgeCount();await c16BadgeCount();await pyCfRefreshBadge();
+ if(pyCan('network'))await networkLoad11();await o15BadgeCount();await c16BadgeCount();await pyCfRefreshBadge();await py22RefreshBadge();
 }
 const pyRpc=async(n,p)=>check(await db.rpc(n,p));
 async function pyCfRefreshBadge(){
@@ -211,10 +211,17 @@ function pyFiscalAction219(r,v,token,req){
  root.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 
+async function py22RefreshBadge(){
+ if(!pyCan('finance')||$('app').hidden){$('py22Alert').hidden=true;return}
+ try{const a=await pyRpc('py22_digest',{});if($('app').hidden||!pyCan('finance'))return;$('py22Alert').textContent='Agenda '+a.agenda+(pyCan('sst')?' · SST '+a.sst:'');$('py22Alert').hidden=false;$('py22Alert').onclick=()=>$('nav11').querySelector('[data-view="agenda21"]').click()}catch(e){$('py22Alert').textContent='Agenda/SST no consultada';$('py22Alert').hidden=false}
+}
+if(typeof setInterval==='function')setInterval(()=>{if(pyCan('finance')&&!$('app').hidden)py22RefreshBadge()},300000);
 async function pyOpen(v){
  if(!pyViewAllowed(v)||$('app').hidden)return;pyActive=v;const token=++pyEpoch;$(v).textContent='Cargando…';
  try{
- if(v==='management21'){
+ if(['sst21','agenda21','proyectos21','postventa21','lanzamiento21'].includes(v)){
+  await window.PY22.mount({root:$(v),db,view:v});await py22RefreshBadge();
+ }else if(v==='management21'){
   await pyManagement(v,token);
  }else if(v==='contractors21'){
   const [people,alerts]=await Promise.all([pyRpc('py_cf_people',{}),pyRpc('py_cf_alerts',{})]);const names=window.PY_CF.kinds;
@@ -260,13 +267,13 @@ async function pyOpen(v){
  }else if(v==='field21'){
   const allowedBuckets=pyCan('field')?pyTech.buckets:pyTech.buckets.filter(([k])=>['pay','paid'].includes(k));
   if(!allowedBuckets.some(([k])=>k===pyFieldBucket)){pyFieldBucket=allowedBuckets[0][0];pyFieldPage=0}
-  const [listing,tech,orders]=await Promise.all([pyRpc('py_list_tasks_v212',{p_bucket:pyFieldBucket,p_search:pyFieldQuery,p_page:pyFieldPage}),pyCan('field')?pyRpc('py_cf_assignable',{}):[],pyCan('field')?pyConfirmed():[]]);
+  const [listing,tech,orders]=await Promise.all([pyRpc('py_list_tasks_v212',{p_bucket:pyFieldBucket,p_search:pyFieldQuery,p_page:pyFieldPage}),pyCan('field')?pyRpc('py22_assignable',{}):[],pyCan('field')?pyConfirmed():[]]);
   const tasks=listing.rows||[],total=Number(listing.total||0);
   if(pyFieldPage>0&&!tasks.length){pyFieldPage=Math.max(0,Math.ceil(total/25)-1);return pyOpen(v)}
   let canField=pyCan('field');let html=pyHead(canField?'Órdenes técnicas y contratistas':'Honorarios y desembolsos autorizados',canField?'Gestiona trabajos y revisiones. Solo Gerencia puede autorizar desembolsos.':'Consulta órdenes con aval de Gerencia y registra únicamente transferencias realizadas.');
   html+='<div class="py-field-tabs" role="group" aria-label="Estados de órdenes">'+allowedBuckets.map(([k,label])=>'<button type="button" data-field-bucket="'+k+'" aria-pressed="'+(k===pyFieldBucket)+'" class="'+(k===pyFieldBucket?'primary':'')+'">'+label+'</button>').join('')+'</div>';
-  if(pyCan('field')&&pyFieldBucket==='active'&&!tech.length)html+='<div class="py-info">No hay contratistas habilitados para nuevas órdenes. Gerencia o Contabilidad debe validar su expediente y vigencias.</div>';
-  if(pyCan('field')&&pyFieldBucket==='active'&&tech.length)html+=pyForm('pyTask','Asignar trabajo',pySelect('tech','Técnico',tech.map(t=>[t.id,t.display_name]))+pySelect('order','Pedido relacionado',[['','Servicio independiente'],...pyOptsOrders(orders)],null)+pyInput('service','Servicio')+pyInput('customer','Cliente')+pyInput('phone','Teléfono','tel','required maxlength="30"')+pyInput('department','Departamento')+pyInput('city','Municipio')+pyInput('address','Dirección','text','required maxlength="300"')+pyInput('schedule','Fecha y hora (Colombia)','datetime-local')+pyInput('amount','Honorarios del técnico (COP)','text','required inputmode="numeric" maxlength="18" placeholder="Ej. 85.000"')+pyArea('description','Instrucciones','required maxlength="1500"')+pySelect('template','Plantilla de evidencias',Object.keys(pyTech.templates),null),'Asignar orden','<h4>Etapas obligatorias de esta orden</h4><p>Adapta las etapas y cantidades al alcance real del proyecto. Si exiges identificación, se cuentan elementos distintos (poste y abscisa, código NAP, código de mufla, etc.).</p><div id="pyPlanEdit"></div><button type="button" id="pyAddStage">+ Agregar etapa</button><p><small>La firma del cliente se añade aparte. Hasta 12 etapas y 500 elementos por orden.</small></p>');
+  if(pyCan('field')&&pyFieldBucket==='active'&&!tech.length)html+='<div class="py-info">No hay contratistas habilitados para nuevas órdenes. Valida expedientes y SST general.</div>';
+  if(pyCan('field')&&pyFieldBucket==='active'&&tech.length)html+=pyForm('pyTask','Asignar trabajo',pySelect('tech','Técnico',tech.map(t=>[t.id,t.display_name]))+pySelect('order','Pedido relacionado',[['','Servicio independiente'],...pyOptsOrders(orders)],null)+pyInput('service','Servicio')+pyInput('customer','Cliente')+pyInput('phone','Teléfono','tel','required maxlength="30"')+pyInput('department','Departamento')+pyInput('city','Municipio')+pyInput('address','Dirección','text','required maxlength="300"')+pyInput('schedule','Fecha y hora (Colombia)','datetime-local')+pyInput('amount','Honorarios del técnico (COP)','text','required inputmode="numeric" maxlength="18" placeholder="Ej. 85.000"')+pyArea('description','Instrucciones','required maxlength="1500"')+pySelect('template','Plantilla de evidencias',Object.keys(pyTech.templates),null)+pySelect('risk','Riesgo del trabajo (evaluado)',Object.entries(window.PY22.risks))+pyArea('sstplan','Referencia análisis de riesgos / permiso / controles SST','required minlength="10" maxlength="1000"'),'Asignar orden','<h4>Etapas obligatorias de esta orden</h4><p>Adapta las etapas y cantidades al alcance real del proyecto. Si exiges identificación, se cuentan elementos distintos (poste y abscisa, código NAP, código de mufla, etc.).</p><div id="pyPlanEdit"></div><button type="button" id="pyAddStage">+ Agregar etapa</button><p><small>La firma del cliente se añade aparte. Hasta 12 etapas y 500 elementos por orden.</small></p>');
   html+='<h3>'+esc(allowedBuckets.find(([k])=>k===pyFieldBucket)?.[1])+'</h3><form id="pyFieldSearch" class="py-field-search"><input maxlength="150" name="q" value="'+esc(pyFieldQuery)+'" placeholder="'+(canField?'Buscar servicio, cliente, ciudad o técnico':'Buscar servicio, técnico o referencia bancaria')+'" aria-label="Buscar órdenes"><button>Buscar</button></form>'+pyTable(canField?['Servicio','Cliente','Técnico','Agenda','Estado','Honorarios']:['Servicio','Técnico','Agenda','Estado','Honorarios'],tasks.map(t=>[t.service,...(canField?[t.customer_name]:[]),t.technician_name||tech.find(x=>x.id===t.technician_id)?.display_name||t.technician_id,pyDate(t.scheduled_at),t.status==='En revisión'&&t.technical_review_at?'Revisada · Falta aval':t.status,money(t.approved_amount)]))+'<div class="row" style="margin:12px 0"><button id="pyFieldPrev" '+(pyFieldPage===0?'disabled':'')+'>Anterior</button><p>Página '+(pyFieldPage+1)+' de '+Math.max(1,Math.ceil(total/25))+' · '+total+' órdenes</p><button id="pyFieldNext" '+((pyFieldPage+1)*25>=total?'disabled':'')+'>Siguiente</button></div><div class="py-box"><h3>Detalle de la orden</h3><label>Orden<select id="pyTaskSelect"><option value="">Selecciona…</option>'+pyOpt(tasks.map(t=>[t.id,t.service+' · '+(canField?t.customer_name:t.technician_name)+' · '+(t.status==='En revisión'&&t.technical_review_at?'Revisada · Falta aval':t.status)+' · '+pyDate(t.scheduled_at)]))+'</select></label><div id="pyTaskDetail"></div></div>';
   if(!pyShow(v,token,html))return;
   $(v).querySelectorAll('[data-field-bucket]').forEach(b=>b.onclick=()=>{pyFieldBucket=b.dataset.fieldBucket;pyFieldPage=0;pyFieldQuery='';pyOpen(v)});
@@ -277,7 +284,7 @@ async function pyOpen(v){
    form.elements.template.onchange=()=>pyRenderPlan(pyTech.templates[form.elements.template.value]);
    $('pyAddStage').onclick=()=>{let plan=pyPlanRows();if(plan.length<12)pyRenderPlan([...plan,{label:'',instructions:'',minimum:1,reference_required:false}])};
   }
-  pyBind('pyTask',async f=>{await pyRpc('py_create_task_v212',{p_tech:pyVal(f,'tech'),p_order:pyVal(f,'order')||null,p_service:pyVal(f,'service'),p_customer:pyVal(f,'customer'),p_phone:pyVal(f,'phone'),p_department:pyVal(f,'department'),p_city:pyVal(f,'city'),p_address:pyVal(f,'address'),p_schedule:new Date(pyVal(f,'schedule')+'-05:00').toISOString(),p_description:pyVal(f,'description'),p_amount:pyCopWhole(f,'amount'),p_template:pyVal(f,'template'),p_plan:pyReadPlan()});pyFieldQuery='';pyFieldPage=0;await pyOpen(v)});
+  pyBind('pyTask',async f=>{await pyRpc('py22_create_task',{p_tech:pyVal(f,'tech'),p_order:pyVal(f,'order')||null,p_service:pyVal(f,'service'),p_customer:pyVal(f,'customer'),p_phone:pyVal(f,'phone'),p_department:pyVal(f,'department'),p_city:pyVal(f,'city'),p_address:pyVal(f,'address'),p_schedule:new Date(pyVal(f,'schedule')+'-05:00').toISOString(),p_description:pyVal(f,'description'),p_amount:pyCopWhole(f,'amount'),p_template:pyVal(f,'template'),p_plan:pyReadPlan(),p_risk:pyVal(f,'risk'),p_sst_plan:pyVal(f,'sstplan')});pyFieldQuery='';pyFieldPage=0;await pyOpen(v)});
   if($('pyTask'))$('pyTask').elements.order.onchange=()=>{let f=$('pyTask'),o=orders.find(o=>o.id===f.elements.order.value);if(o){for(let [k,x] of Object.entries({customer:o.customer_name,phone:o.customer_phone,department:o.department,city:o.city}))f.elements[k].value=x}};
   $('pyTaskSelect').onchange=async()=>{
    let t=tasks.find(t=>t.id===$('pyTaskSelect').value),d=$('pyTaskDetail'),expectedNet=null;
