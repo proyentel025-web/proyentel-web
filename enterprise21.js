@@ -2,11 +2,11 @@
 let pyRole='',pyEpoch=0,pyActive='',pyFieldBucket='active',pyFieldPage=0,pyFieldQuery='',pyMonth='',pyFinPage=0,pyFinSearch='';
 const pyTech=window.PY_TECH;
 const pyScopes={gerente:['*'],tecnico_comercial:['catalog','supplier','orders_read','orders_write','customers_read','customers_write','rewards','network','logistics','field'],catalogo:['catalog','supplier'],comercial:['orders_read','orders_write','customers_read','customers_write','rewards'],operaciones:['orders_read','network','logistics','field'],contabilidad:['orders_read','customers_read','finance','payout']};
-const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog',network11:'network',suppliers13:'supplier',quotes14:'supplier',orders15:'orders_read',customers16:'customers_write',control21:'users',payments21:'finance',finance21:'finance',logistics21:'logistics',campaigns21:'catalog',rewards21:'rewards',field21:['field','payout']};
+const pyViews={management21:'management',catalog11:'catalog',finance11:'catalog',network11:'network',suppliers13:'supplier',quotes14:'supplier',orders15:'orders_read',customers16:'customers_write',control21:'users',payments21:'finance',finance21:'finance',contractors21:'finance',logistics21:'logistics',campaigns21:'catalog',rewards21:'rewards',field21:['field','payout']};
 const pyRoleNames={gerente:'Gerencia',tecnico_comercial:'Técnico Comercial',catalogo:'Catálogo y compras',comercial:'Comercial',operaciones:'Operaciones',contabilidad:'Contabilidad',contratista:'Contratista'};
 const pyCan=s=>!!(pyScopes[pyRole]?.includes('*')||pyScopes[pyRole]?.includes(s));
 const pyViewAllowed=v=>[pyViews[v]].flat().some(pyCan);
-function pyClear(){pyFiscalReset219();pyPayReset218();pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=true}
+function pyClear(){pyFiscalReset219();pyPayReset218();pyEpoch++;pyCampaignEdit216=null;pyCampaignFeedback216='';pyLogHistory=false;pyLogMonth='';pyLogSearch='';pyLogPage=0;pyLogFeedback='';if($('detail12').open)$('detail12').close();pyRole='';pyActive='';pyFieldBucket='active';pyFieldPage=0;pyFieldQuery='';pyMonth='';pyFinPage=0;pyFinSearch='';for(const id of Object.keys(pyViews).filter(k=>k.endsWith('21')))$(id).replaceChildren();$('pyProfile').hidden=$('pyLogout').hidden=$('cfAlertBadge').hidden=true}
 $('pyLogout').onclick=()=>$('logout').click();
 async function pyGuard(){
  const session=check(await db.auth.getSession()).session;$('app').hidden=true;$('login').hidden=!!session;
@@ -20,9 +20,17 @@ async function pyGuard(){
  if(pyCan('catalog'))await load();else{items=[];costs={};msg('Conectado · '+(pyRoleNames[staff.role]||staff.role))}
  await db.rpc('py_log_session',{p_action:'Entrada al panel'});
  $('nav11').querySelector('button[data-view]:not([hidden])')?.click();
- if(pyCan('network'))await networkLoad11();await o15BadgeCount();await c16BadgeCount();
+ if(pyCan('network'))await networkLoad11();await o15BadgeCount();await c16BadgeCount();await pyCfRefreshBadge();
 }
 const pyRpc=async(n,p)=>check(await db.rpc(n,p));
+async function pyCfRefreshBadge(){
+ const b=$('cfAlertBadge');if(!b||!pyCan('finance')||$('app').hidden){if(b)b.hidden=true;return}
+ try{const alerts=await pyRpc('py_cf_alerts',{});if(!pyCan('finance')||$('app').hidden)return;const n=(alerts||[]).length;b.hidden=false;b.textContent='Vigencias · '+n+' por revisar';b.style.backgroundColor=n?'#a54215':'';}
+ catch(e){if(pyCan('finance')&&!$('app').hidden){b.hidden=false;b.textContent='Vigencias · sin consultar'}}
+}
+if($('cfAlertBadge'))$('cfAlertBadge').onclick=()=>$('nav11').querySelector('[data-view="contractors21"]')?.click();
+if(typeof setInterval==='function')setInterval(()=>{if(pyCan('finance')&&!$('app').hidden)pyCfRefreshBadge()},300000);
+
 const pyRows=async(t,cols='*',sort='created_at',limit=100)=>check(await db.from(t).select(cols).order(sort,{ascending:false}).limit(limit));
 const pyDate=v=>v?new Date(v).toLocaleString('es-CO',{timeZone:'America/Bogota'}):'—';
 const pyToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
@@ -208,6 +216,11 @@ async function pyOpen(v){
  try{
  if(v==='management21'){
   await pyManagement(v,token);
+ }else if(v==='contractors21'){
+  const [people,alerts]=await Promise.all([pyRpc('py_cf_people',{}),pyRpc('py_cf_alerts',{})]);const names=window.PY_CF.kinds;
+  if(!pyShow(v,token,pyHead('Expedientes y cumplimiento de contratistas','Control de habilitación, seguridad social, vigencias, soportes tributarios y liquidación de honorarios.')+
+   '<div class="py-box"><h3>Alertas de vigencia y bloqueo</h3><p>Se calculan al entrar y se actualizan con el botón Vigencias. Solo los técnicos habilitados reciben e inician nuevas órdenes.</p>'+pyTable(['Contratista','Habilitación','Pendientes / próximos vencimientos'],(alerts||[]).map(a=>[a.name,a.compliance.eligible?'Habilitado · alerta':'Bloqueado',[...(!a.compliance.classified?['Clasificación tributaria pendiente']:[]),...(a.compliance.checks||[]).filter(c=>c.state!=='Vigente').map(c=>(names[c.kind]||c.kind)+': '+c.state+(c.valid_until?' ('+c.valid_until+')':''))].join(' · ')]))+'</div><div id="pyCfRoot"></div>'))return;
+  await window.PY_CF.mount({root:$('pyCfRoot'),db,admin:true,people:people||[],onChanged:pyCfRefreshBadge});
  }else if(v==='control21'){
   const [staff,audit,apps]=await Promise.all([pyRows('py_staff'),pyRows('py_audit','*','happened_at'),check(await db.from('contractor_applications').select('id,name,email').eq('status','Aprobada').limit(200))]);
   const heads=['Fecha','Usuario','Perfil','Acción','Registro','Campos','Antes','Después'];
@@ -247,12 +260,13 @@ async function pyOpen(v){
  }else if(v==='field21'){
   const allowedBuckets=pyCan('field')?pyTech.buckets:pyTech.buckets.filter(([k])=>['pay','paid'].includes(k));
   if(!allowedBuckets.some(([k])=>k===pyFieldBucket)){pyFieldBucket=allowedBuckets[0][0];pyFieldPage=0}
-  const [listing,tech,orders]=await Promise.all([pyRpc('py_list_tasks_v212',{p_bucket:pyFieldBucket,p_search:pyFieldQuery,p_page:pyFieldPage}),pyCan('field')?check(await db.from('py_staff').select('id,display_name').eq('role','contratista').eq('active',true)):[],pyCan('field')?pyConfirmed():[]]);
+  const [listing,tech,orders]=await Promise.all([pyRpc('py_list_tasks_v212',{p_bucket:pyFieldBucket,p_search:pyFieldQuery,p_page:pyFieldPage}),pyCan('field')?pyRpc('py_cf_assignable',{}):[],pyCan('field')?pyConfirmed():[]]);
   const tasks=listing.rows||[],total=Number(listing.total||0);
   if(pyFieldPage>0&&!tasks.length){pyFieldPage=Math.max(0,Math.ceil(total/25)-1);return pyOpen(v)}
   let canField=pyCan('field');let html=pyHead(canField?'Órdenes técnicas y contratistas':'Honorarios y desembolsos autorizados',canField?'Gestiona trabajos y revisiones. Solo Gerencia puede autorizar desembolsos.':'Consulta órdenes con aval de Gerencia y registra únicamente transferencias realizadas.');
   html+='<div class="py-field-tabs" role="group" aria-label="Estados de órdenes">'+allowedBuckets.map(([k,label])=>'<button type="button" data-field-bucket="'+k+'" aria-pressed="'+(k===pyFieldBucket)+'" class="'+(k===pyFieldBucket?'primary':'')+'">'+label+'</button>').join('')+'</div>';
-  if(pyCan('field')&&pyFieldBucket==='active')html+=pyForm('pyTask','Asignar trabajo',pySelect('tech','Técnico',tech.map(t=>[t.id,t.display_name]))+pySelect('order','Pedido relacionado',[['','Servicio independiente'],...pyOptsOrders(orders)],null)+pyInput('service','Servicio')+pyInput('customer','Cliente')+pyInput('phone','Teléfono','tel','required maxlength="30"')+pyInput('department','Departamento')+pyInput('city','Municipio')+pyInput('address','Dirección','text','required maxlength="300"')+pyInput('schedule','Fecha y hora (Colombia)','datetime-local')+pyInput('amount','Honorarios del técnico (COP)','text','required inputmode="numeric" maxlength="18" placeholder="Ej. 85.000"')+pyArea('description','Instrucciones','required maxlength="1500"')+pySelect('template','Plantilla de evidencias',Object.keys(pyTech.templates),null),'Asignar orden','<h4>Etapas obligatorias de esta orden</h4><p>Adapta las etapas y cantidades al alcance real del proyecto. Si exiges identificación, se cuentan elementos distintos (poste y abscisa, código NAP, código de mufla, etc.).</p><div id="pyPlanEdit"></div><button type="button" id="pyAddStage">+ Agregar etapa</button><p><small>La firma del cliente se añade aparte. Hasta 12 etapas y 500 elementos por orden.</small></p>');
+  if(pyCan('field')&&pyFieldBucket==='active'&&!tech.length)html+='<div class="py-info">No hay contratistas habilitados para nuevas órdenes. Gerencia o Contabilidad debe validar su expediente y vigencias.</div>';
+  if(pyCan('field')&&pyFieldBucket==='active'&&tech.length)html+=pyForm('pyTask','Asignar trabajo',pySelect('tech','Técnico',tech.map(t=>[t.id,t.display_name]))+pySelect('order','Pedido relacionado',[['','Servicio independiente'],...pyOptsOrders(orders)],null)+pyInput('service','Servicio')+pyInput('customer','Cliente')+pyInput('phone','Teléfono','tel','required maxlength="30"')+pyInput('department','Departamento')+pyInput('city','Municipio')+pyInput('address','Dirección','text','required maxlength="300"')+pyInput('schedule','Fecha y hora (Colombia)','datetime-local')+pyInput('amount','Honorarios del técnico (COP)','text','required inputmode="numeric" maxlength="18" placeholder="Ej. 85.000"')+pyArea('description','Instrucciones','required maxlength="1500"')+pySelect('template','Plantilla de evidencias',Object.keys(pyTech.templates),null),'Asignar orden','<h4>Etapas obligatorias de esta orden</h4><p>Adapta las etapas y cantidades al alcance real del proyecto. Si exiges identificación, se cuentan elementos distintos (poste y abscisa, código NAP, código de mufla, etc.).</p><div id="pyPlanEdit"></div><button type="button" id="pyAddStage">+ Agregar etapa</button><p><small>La firma del cliente se añade aparte. Hasta 12 etapas y 500 elementos por orden.</small></p>');
   html+='<h3>'+esc(allowedBuckets.find(([k])=>k===pyFieldBucket)?.[1])+'</h3><form id="pyFieldSearch" class="py-field-search"><input maxlength="150" name="q" value="'+esc(pyFieldQuery)+'" placeholder="'+(canField?'Buscar servicio, cliente, ciudad o técnico':'Buscar servicio, técnico o referencia bancaria')+'" aria-label="Buscar órdenes"><button>Buscar</button></form>'+pyTable(canField?['Servicio','Cliente','Técnico','Agenda','Estado','Honorarios']:['Servicio','Técnico','Agenda','Estado','Honorarios'],tasks.map(t=>[t.service,...(canField?[t.customer_name]:[]),t.technician_name||tech.find(x=>x.id===t.technician_id)?.display_name||t.technician_id,pyDate(t.scheduled_at),t.status==='En revisión'&&t.technical_review_at?'Revisada · Falta aval':t.status,money(t.approved_amount)]))+'<div class="row" style="margin:12px 0"><button id="pyFieldPrev" '+(pyFieldPage===0?'disabled':'')+'>Anterior</button><p>Página '+(pyFieldPage+1)+' de '+Math.max(1,Math.ceil(total/25))+' · '+total+' órdenes</p><button id="pyFieldNext" '+((pyFieldPage+1)*25>=total?'disabled':'')+'>Siguiente</button></div><div class="py-box"><h3>Detalle de la orden</h3><label>Orden<select id="pyTaskSelect"><option value="">Selecciona…</option>'+pyOpt(tasks.map(t=>[t.id,t.service+' · '+(canField?t.customer_name:t.technician_name)+' · '+(t.status==='En revisión'&&t.technical_review_at?'Revisada · Falta aval':t.status)+' · '+pyDate(t.scheduled_at)]))+'</select></label><div id="pyTaskDetail"></div></div>';
   if(!pyShow(v,token,html))return;
   $(v).querySelectorAll('[data-field-bucket]').forEach(b=>b.onclick=()=>{pyFieldBucket=b.dataset.fieldBucket;pyFieldPage=0;pyFieldQuery='';pyOpen(v)});
@@ -266,7 +280,7 @@ async function pyOpen(v){
   pyBind('pyTask',async f=>{await pyRpc('py_create_task_v212',{p_tech:pyVal(f,'tech'),p_order:pyVal(f,'order')||null,p_service:pyVal(f,'service'),p_customer:pyVal(f,'customer'),p_phone:pyVal(f,'phone'),p_department:pyVal(f,'department'),p_city:pyVal(f,'city'),p_address:pyVal(f,'address'),p_schedule:new Date(pyVal(f,'schedule')+'-05:00').toISOString(),p_description:pyVal(f,'description'),p_amount:pyCopWhole(f,'amount'),p_template:pyVal(f,'template'),p_plan:pyReadPlan()});pyFieldQuery='';pyFieldPage=0;await pyOpen(v)});
   if($('pyTask'))$('pyTask').elements.order.onchange=()=>{let f=$('pyTask'),o=orders.find(o=>o.id===f.elements.order.value);if(o){for(let [k,x] of Object.entries({customer:o.customer_name,phone:o.customer_phone,department:o.department,city:o.city}))f.elements[k].value=x}};
   $('pyTaskSelect').onchange=async()=>{
-   let t=tasks.find(t=>t.id===$('pyTaskSelect').value),d=$('pyTaskDetail');
+   let t=tasks.find(t=>t.id===$('pyTaskSelect').value),d=$('pyTaskDetail'),expectedNet=null;
    if(!t){d.replaceChildren();return}
    let fieldAllowed=pyCan('field'),rating=Number(t.rating||0),statusMessage={
     'Asignada':'Esperando la llegada del contratista.',
@@ -313,13 +327,24 @@ async function pyOpen(v){
     }else if(t.status==='Asignada')d.insertAdjacentHTML('beforeend',pyForm('pyReview','Cancelar orden',pySelect('status','Decisión',['Cancelada'])+pyArea('note','Motivo (mín. 3 caracteres)','required minlength="3" maxlength="1000"'),'Cancelar orden'));
    }
    if(pyCan('payout')&&t.status==='Aprobada'&&!t.authorization_at)d.insertAdjacentHTML('beforeend','<p class="py-info">Aprobación anterior a V21.3. Pendiente de confirmación de Gerencia; no se permite registrar el pago todavía.</p>');
-   if(pyCan('payout')&&t.status==='Aprobada'&&t.authorization_at)d.insertAdjacentHTML('beforeend',pyForm('pyPayout','Desembolso autorizado (pendiente de transferencia)',pyInput('ref','Referencia bancaria / número de comprobante','text','required minlength="3" maxlength="150" placeholder="Número que entrega el banco"')+pyCheck('verified','Confirmo transferencia realizada por '+money(t.approved_amount)),'Registrar pago realizado','<p>Realiza primero la transferencia. Copia el número de comprobante o transacción real del banco. El registro no mueve dinero.</p>'));
+   if(pyCan('payout')&&t.status==='Pago registrado')d.insertAdjacentHTML('beforeend','<p><b>Neto registrado:</b> '+esc(t.paid_net==null?'Registro histórico: neto no verificado':money(t.paid_net))+'</p>');
+   if(pyCan('payout')&&t.status==='Aprobada'&&t.authorization_at){
+    let fiscal=check(await db.from('py_cf_settlements').select('id,gross,withholding,net,regime,contractor_id').eq('id',t.id).maybeSingle());
+    if(token!==pyEpoch||$('pyTaskSelect')?.value!==t.id||!d.isConnected)return;
+    if(t.fiscal_required&&!fiscal)d.insertAdjacentHTML('beforeend','<div class="py-info"><b>Liquidación fiscal pendiente.</b> No realices la transferencia hasta que Contabilidad valide el soporte y determine el neto en Expedientes de contratistas.</div>');
+    else{
+     const net=fiscal?Number(fiscal.net):Number(t.approved_amount);expectedNet=net;
+     if(fiscal)d.insertAdjacentHTML('beforeend','<div class="py-info"><b>Liquidación fiscal:</b> Bruto '+esc(money(fiscal.gross))+' · Retenciones '+esc(money(fiscal.withholding))+' · Neto '+esc(money(net))+'<br>Verifica el expediente antes de transferir. Luego carga y valida el comprobante con la misma referencia.</div>');
+     else d.insertAdjacentHTML('beforeend','<div class="py-info">Orden anterior a V21.10. No registra retenciones automáticamente. Para pagos reales prepara primero la liquidación en Expedientes; no registres pagos de capacitación como reales.</div>');
+     d.insertAdjacentHTML('beforeend',pyForm('pyPayout','Registrar desembolso (no mueve dinero)',pyInput('ref',net===0?'Referencia de constancia de saldo cero':'Referencia bancaria / número de comprobante','text','required minlength="3" maxlength="150"')+pyCheck('verified',net===0?'Confirmo liquidación de saldo cero documentada':'Confirmo transferencia real por '+money(net)),'Registrar pago realizado','<p>'+ (net===0?'Conserva la constancia real de saldo cero.':'Realiza la transferencia fuera de esta página, y conserva el comprobante real.')+'</p>'));
+    }
+   }
    pyBind('pyReview',async f=>{
     let decision=pyVal(f,'status'),verified=pyBool(f,'verified');if(pyVal(f,'note').length<3)throw Error('Escribe un motivo de revisión de al menos 3 caracteres.');if(decision==='Aprobada'&&!pyCan('payout_authorize'))throw Error('Solo Gerencia puede autorizar el desembolso.');if(['Aprobada','Revisada'].includes(decision)&&!verified)throw Error('Confirma la revisión completa.');
     if(decision==='Aprobada'&&!confirm('¿Dar aval y autorizar el pago de '+money(t.approved_amount)+'? La transferencia todavía debe realizarse.'))return;
     await pyRpc('py_review_task_v212',{p_task:t.id,p_status:decision,p_note:pyVal(f,'note'),p_verified:verified,p_require_photo:pyBool(f,'require_photo')});pyFieldBucket=decision==='Revisada'?'review':pyTech.bucketFor(decision);pyFieldPage=0;pyFieldQuery='';await pyOpen(v);if($('pyTaskSelect')){$('pyTaskSelect').value=t.id;await $('pyTaskSelect').onchange()}
    });
-   pyBind('pyPayout',async f=>{if(!pyBool(f,'verified'))throw Error('Verifica la transferencia.');await pyRpc('py_task_payout',{p_task:t.id,p_reference:pyVal(f,'ref')});pyFieldBucket='paid';pyFieldPage=0;pyFieldQuery='';await pyOpen(v);if($('pyTaskSelect')){$('pyTaskSelect').value=t.id;await $('pyTaskSelect').onchange()}});
+   pyBind('pyPayout',async f=>{if(!pyBool(f,'verified'))throw Error('Verifica la transferencia.');if(expectedNet===null)throw Error('Actualiza la liquidación antes de registrar el pago.');await pyRpc('py_cf_payout',{p_task:t.id,p_reference:pyVal(f,'ref'),p_expected_net:expectedNet});pyFieldBucket='paid';pyFieldPage=0;pyFieldQuery='';await pyOpen(v);if($('pyTaskSelect')){$('pyTaskSelect').value=t.id;await $('pyTaskSelect').onchange()}});
 
   };
  }
@@ -392,7 +417,7 @@ async function pyManagement(v,token){
  '<div class="mg-section-head"><h3>Pendientes por área</h3><small>Acumulado al día de hoy</small></div><div class="mg-areas">'+
  pyMgmtPanel('Comercial','orders15',pyMgmtRow('Solicitudes por gestionar',m.received,'Recibidas o en verificación',true)+pyMgmtRow('Cotizaciones pendientes',m.quotes,money(m.quote_amount)+' cotizados',true),'mg-commercial')+
  pyMgmtPanel('Logística','logistics21',pyMgmtRow('Pedidos sin despachar',m.dispatch_pending,'Confirmados o en preparación',true)+pyMgmtRow('En tránsito',m.in_transit,'Despachados, sin entregar')+pyMgmtRow('Envíos vencidos',m.overdue_shipments,'Fecha prevista superada',true)+pyMgmtRow('Incidencias de envío',m.incidents,'Requieren seguimiento',true),'mg-logistics')+
- pyMgmtPanel('Coordinación técnica','field21',pyMgmtRow('Informes por revisar',m.review_orders,'Servicios de contratistas',true)+pyMgmtRow('Pendientes de aval',m.awaiting_authorization,'Revisadas por el equipo',true)+pyMgmtRow('Honorarios por pagar',m.payout_pending,money(m.payout_amount)+' autorizados',true),'mg-technical')+
+ pyMgmtPanel('Coordinación técnica','field21',pyMgmtRow('Informes por revisar',m.review_orders,'Servicios de contratistas',true)+pyMgmtRow('Pendientes de aval',m.awaiting_authorization,'Revisadas por el equipo',true)+pyMgmtRow('Honorarios por pagar',m.payout_pending,money(m.payout_amount)+' brutos autorizados',true),'mg-technical')+
  '<article class="mg-area mg-admin"><div class="mg-area-head"><h3>Administración</h3></div><ul>'+pyMgmtRow('Registros fiscales pendientes',m.invoices_pending,'Cargados, aún sin validar',true)+pyMgmtRow('Productos sin inventario confirmado',m.stock_unknown,'Productos visibles',true)+'</ul><div class="mg-area-actions"><button class="mg-link" type="button" data-mgmt-view="finance21">Contabilidad ↗</button><button class="mg-link" type="button" data-mgmt-view="catalog11">Catálogo ↗</button></div></article></div>'+
  pyTrainingUI217()+
  '<details class="mg-settings"><summary><b>Pedidos de prueba excluidos ('+esc(m.excluded_count||0)+')</b></summary><p>Excluye pedidos ficticios de los indicadores sin modificar los registros contables.</p><form id="pyExclude" class="py-form"><div class="py-grid"><label>Número de pedido<input name="order" required maxlength="22" placeholder="PY-000002"></label>'+pySelect('action','Acción',[['exclude','Excluir del tablero'],['restore','Volver a incluir']],null)+pyArea('note','Motivo','required minlength="3" maxlength="500"')+'</div><button type="submit" class="primary">Guardar decisión</button><div class="py-info" role="status" hidden></div></form>'+pyTable(['Pedido excluido','Motivo','Actualización'],(m.excluded_orders||[]).map(x=>[pyCode(x.order_number),x.note,pyDate(x.updated_at)]))+'</details><p class="mg-footnote">Ventas cobradas: pagos aprobados en ambiente real, por fecha de registro en Colombia. Se excluyen pruebas sandbox; las pruebas manuales deben identificarse. No sustituye estados financieros.</p>';
